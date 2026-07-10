@@ -29,6 +29,27 @@ dart run build_runner build --delete-conflicting-outputs
 flutter run
 ```
 
+### ساخت APK برای نصب روی گوشی
+
+**پیش‌نیاز:** Android SDK (از Android Studio → SDK Manager)
+
+```powershell
+cd Expense-Diary
+powershell -ExecutionPolicy Bypass -File tool\build_android.ps1
+```
+
+فایل خروجی:
+`build\app\outputs\flutter-apk\app-release.apk`
+
+**نصب روی گوشی:**
+1. فایل APK را به گوشی منتقل کنید (تلگرام، USB، ...)
+2. روی فایل بزنید و «نصب» را بزنید
+3. اگر خطای «منبع ناشناس» داد: Settings → Security → Allow unknown apps
+
+**نصب با USB (اختیاری):**
+- USB Debugging را در Developer Options گوشی فعال کنید
+- `adb install build\app\outputs\flutter-apk\app-release.apk`
+
 ## اجرا روی Chrome (وب)
 
 ```powershell
