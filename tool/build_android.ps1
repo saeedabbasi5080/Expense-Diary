@@ -2,35 +2,53 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 
-# Common SDK locations on Windows
-$sdkCandidates = @(
-    $env:ANDROID_HOME,
-    $env:ANDROID_SDK_ROOT,
-    "$env:LOCALAPPDATA\Android\Sdk",
-    "C:\Users\saeid\AndroidSDK"
-) | Where-Object { $_ -and (Test-Path $_) }
-
-if ($sdkCandidates.Count -eq 0) {
-    Write-Host ""
-    Write-Host "Android SDK پیدا نشد." -ForegroundColor Red
-    Write-Host ""
-    Write-Host "مراحل نصب:"
-    Write-Host "1. Android Studio را باز کنید"
-    Write-Host "2. More Actions > SDK Manager (یا File > Settings > Languages & Frameworks > Android SDK)"
-    Write-Host "3. Android SDK Location معمولاً: $env:LOCALAPPDATA\Android\Sdk"
-    Write-Host "4. تب SDK Platforms: Android 14 (API 34) را تیک بزنید"
-    Write-Host "5. تب SDK Tools: Android SDK Build-Tools و Platform-Tools را تیک بزنید"
-    Write-Host "6. Apply > OK"
-    Write-Host ""
-    Write-Host "بعد در PowerShell:"
-    Write-Host '  $env:ANDROID_HOME = "' + "$env:LOCALAPPDATA\Android\Sdk" + '"'
-    Write-Host "  [Environment]::SetEnvironmentVariable('ANDROID_HOME', `$env:ANDROID_HOME, 'User')"
-    Write-Host "  flutter doctor"
-  exit 1
+$sdk = "$env:LOCALAPPDATA\Android\Sdk"
+if (-not (Test-Path $sdk)) {
+    Write-Host "Android SDK پیدا نشد: $sdk" -ForegroundColor Red
+    Write-Host "Android Studio > SDK Manager > مسیر SDK را نصب کنید."
+    exit 1
 }
 
-$sdk = $sdkCandidates[0]
-Write-Host "Using Android SDK: $sdk" -ForegroundColor Green
+# Use Android Studio Java (system Java 26 breaks sdkmanager)
+$jbr = "C:\Program Files\Android\Android Studio\jbr"
+if (Test-Path $jbr) {
+    $env:JAVA_HOME = $jbr
+    $env:PATH = "$jbr\bin;$env:PATH"
+}
+
+$env:ANDROID_HOME = $sdk
+$env:ANDROID_SDK_ROOT = $sdk
+
+# Persistent Gradle cache (not Cursor sandbox temp)
+$gradleHome = "$env:USERPROFILE\.gradle"
+if (-not (Test-Path $gradleHome)) { New-Item -ItemType Directory -Path $gradleHome | Out-Null }
+$env:GRADLE_USER_HOME = $gradleHome
+
+[Environment]::SetEnvironmentVariable('ANDROID_HOME', $sdk, 'User')
+[Environment]::SetEnvironmentVariable('ANDROID_SDK_ROOT', $sdk, 'User')
+
+# NDK is ~2 GB; install once via Android Studio to avoid hour-long Gradle download
+$ndkDir = Join-Path $sdk "ndk"
+$ndkReady = $false
+if (Test-Path $ndkDir) {
+    $ndkSizeMb = [math]::Round(
+        (Get-ChildItem $ndkDir -Recurse -ErrorAction SilentlyContinue |
+            Measure-Object -Property Length -Sum).Sum / 1MB
+    )
+    if ($ndkSizeMb -gt 500) { $ndkReady = $true }
+}
+
+if (-not $ndkReady) {
+    Write-Host ""
+    Write-Host "NDK نصب نیست یا ناقص است (Gradle می‌خواهد ~2GB دانلود کند — خیلی کند می‌شود)." -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "قبل از بیلد این کار را بکنید:"
+    Write-Host "  Android Studio > Settings > Languages & Frameworks > Android SDK"
+    Write-Host "  تب SDK Tools > NDK (Side by side) را تیک بزنید > Apply"
+    Write-Host ""
+    $answer = Read-Host "ادامه بدهم؟ (y/n)"
+    if ($answer -notmatch '^[yY]') { exit 0 }
+}
 
 $localProps = Join-Path $root "android\local.properties"
 $flutterSdk = (flutter sdk-path 2>$null).Trim()
@@ -38,6 +56,9 @@ $flutterSdk = (flutter sdk-path 2>$null).Trim()
 sdk.dir=$($sdk.Replace('\', '\\'))
 flutter.sdk=$($flutterSdk.Replace('\', '\\'))
 "@ | Set-Content -Path $localProps -Encoding UTF8
+
+Write-Host "SDK: $sdk" -ForegroundColor Green
+Write-Host "Gradle cache: $gradleHome" -ForegroundColor Green
 
 Set-Location $root
 flutter pub get
@@ -48,10 +69,7 @@ Write-Host ""
 if (Test-Path $apk) {
     Write-Host "APK آماده است:" -ForegroundColor Green
     Write-Host $apk
-    Write-Host ""
-    Write-Host "برای نصب روی گوشی:"
-    Write-Host "  - فایل را به گوشی منتقل کنید و باز کنید"
-    Write-Host "  - یا با USB: adb install `"$apk`""
 } else {
     Write-Host "ساخت APK ناموفق بود." -ForegroundColor Red
+    exit 1
 }
