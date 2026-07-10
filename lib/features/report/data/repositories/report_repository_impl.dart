@@ -1,0 +1,87 @@
+import 'package:fpdart/fpdart.dart';
+import 'package:kharjam/core/errors/exceptions.dart';
+import 'package:kharjam/core/errors/failures.dart';
+import 'package:kharjam/core/utils/date_utils.dart';
+import 'package:kharjam/features/category/data/datasources/category_local_datasource.dart';
+import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
+import 'package:kharjam/features/report/domain/entities/daily_expense_entity.dart';
+import 'package:kharjam/features/report/domain/repositories/report_repository.dart';
+import 'package:kharjam/shared/database/database.dart';
+
+class ReportRepositoryImpl implements ReportRepository {
+  ReportRepositoryImpl(this._db, this._categoryDataSource);
+  final AppDatabase _db;
+  final CategoryLocalDataSource _categoryDataSource;
+
+  @override
+  Future<Either<Failure, List<CategorySummaryEntity>>> getCategorySummary(
+    DateTime start,
+    DateTime end,
+  ) async {
+    try {
+      final totals = await _db.expenseDao.getTotalsByCategory(
+        start.millisecondsSinceEpoch,
+        end.millisecondsSinceEpoch,
+      );
+      final categories = await _categoryDataSource.getCategories();
+      final catMap = {for (final c in categories) c.id: c};
+
+      final result = totals
+          .map(
+            (t) => CategorySummaryEntity(
+              category: catMap[t.categoryId]!,
+              amount: t.total,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => b.amount.compareTo(a.amount));
+
+      return right(result);
+    } on CacheException catch (e) {
+      return left(CacheFailure(e.message));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<DailyExpenseEntity>>> getDailyExpenses(
+    DateTime start,
+    DateTime end,
+  ) async {
+    try {
+      final expenses = await _db.expenseDao.getByDateRange(
+        start.millisecondsSinceEpoch,
+        end.millisecondsSinceEpoch,
+      );
+
+      final map = <String, double>{};
+      var cursor = JalaliUtils.startOfDay(start);
+      final endDay = JalaliUtils.startOfDay(end);
+      while (!cursor.isAfter(endDay)) {
+        map[cursor.toIso8601String().substring(0, 10)] = 0;
+        cursor = cursor.add(const Duration(days: 1));
+      }
+
+      for (final e in expenses) {
+        final d = DateTime.fromMillisecondsSinceEpoch(e.date);
+        final key = JalaliUtils.startOfDay(d).toIso8601String().substring(0, 10);
+        if (map.containsKey(key)) {
+          map[key] = (map[key] ?? 0) + e.amount;
+        }
+      }
+
+      final result = map.entries
+          .map(
+            (e) => DailyExpenseEntity(
+              date: DateTime.parse(e.key),
+              amount: e.value,
+              label: JalaliUtils.formatJalaliShort(DateTime.parse(e.key)),
+            ),
+          )
+          .toList();
+
+      return right(result);
+    } on CacheException catch (e) {
+      return left(CacheFailure(e.message));
+    }
+  }
+}

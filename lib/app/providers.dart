@@ -1,0 +1,97 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kharjam/features/category/data/datasources/category_local_datasource.dart';
+import 'package:kharjam/features/category/data/repositories/category_repository_impl.dart';
+import 'package:kharjam/features/category/domain/repositories/category_repository.dart';
+import 'package:kharjam/features/category/domain/usecases/category_usecases.dart';
+import 'package:kharjam/features/expense/data/datasources/expense_local_datasource.dart';
+import 'package:kharjam/features/expense/data/repositories/expense_repository_impl.dart';
+import 'package:kharjam/features/expense/domain/repositories/expense_repository.dart';
+import 'package:kharjam/features/expense/domain/usecases/expense_usecases.dart';
+import 'package:kharjam/features/report/data/repositories/report_repository_impl.dart';
+import 'package:kharjam/features/report/domain/repositories/report_repository.dart';
+import 'package:kharjam/features/report/domain/usecases/report_usecases.dart';
+import 'package:kharjam/shared/database/database.dart';
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final databaseInitProvider = FutureProvider<void>((ref) async {
+  await ref.watch(databaseProvider).initialize();
+});
+
+final categoryLocalDataSourceProvider = Provider<CategoryLocalDataSource>((ref) {
+  return CategoryLocalDataSource(ref.watch(databaseProvider));
+});
+
+final expenseLocalDataSourceProvider = Provider<ExpenseLocalDataSource>((ref) {
+  return ExpenseLocalDataSource(ref.watch(databaseProvider));
+});
+
+final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
+  return CategoryRepositoryImpl(ref.watch(categoryLocalDataSourceProvider));
+});
+
+final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
+  return ExpenseRepositoryImpl(ref.watch(expenseLocalDataSourceProvider));
+});
+
+final reportRepositoryProvider = Provider<ReportRepository>((ref) {
+  return ReportRepositoryImpl(
+    ref.watch(databaseProvider),
+    ref.watch(categoryLocalDataSourceProvider),
+  );
+});
+
+// Use cases
+final getCategoriesUseCaseProvider = Provider(
+  (ref) => GetCategoriesUseCase(ref.watch(categoryRepositoryProvider)),
+);
+final addCategoryUseCaseProvider = Provider(
+  (ref) => AddCategoryUseCase(ref.watch(categoryRepositoryProvider)),
+);
+final deleteCategoryUseCaseProvider = Provider(
+  (ref) => DeleteCategoryUseCase(ref.watch(categoryRepositoryProvider)),
+);
+final updateCategoryUseCaseProvider = Provider(
+  (ref) => UpdateCategoryUseCase(ref.watch(categoryRepositoryProvider)),
+);
+
+final getExpensesUseCaseProvider = Provider(
+  (ref) => GetExpensesUseCase(ref.watch(expenseRepositoryProvider)),
+);
+final addExpenseUseCaseProvider = Provider(
+  (ref) => AddExpenseUseCase(ref.watch(expenseRepositoryProvider)),
+);
+final updateExpenseUseCaseProvider = Provider(
+  (ref) => UpdateExpenseUseCase(ref.watch(expenseRepositoryProvider)),
+);
+final getExpenseByIdUseCaseProvider = Provider(
+  (ref) => GetExpenseByIdUseCase(ref.watch(expenseRepositoryProvider)),
+);
+final deleteExpenseUseCaseProvider = Provider(
+  (ref) => DeleteExpenseUseCase(ref.watch(expenseRepositoryProvider)),
+);
+final getExpensesByDateRangeUseCaseProvider = Provider(
+  (ref) => GetExpensesByDateRangeUseCase(ref.watch(expenseRepositoryProvider)),
+);
+
+final getCategorySummaryUseCaseProvider = Provider(
+  (ref) => GetCategorySummaryUseCase(ref.watch(reportRepositoryProvider)),
+);
+final getDailyExpensesUseCaseProvider = Provider(
+  (ref) => GetDailyExpensesUseCase(ref.watch(reportRepositoryProvider)),
+);
+
+// Reactive streams
+final categoriesStreamProvider = StreamProvider((ref) {
+  ref.watch(databaseInitProvider);
+  return ref.watch(categoryRepositoryProvider).watchCategories();
+});
+
+final expensesStreamProvider = StreamProvider((ref) {
+  ref.watch(databaseInitProvider);
+  return ref.watch(expenseRepositoryProvider).watchExpenses();
+});

@@ -1,0 +1,15 @@
+import 'package:fpdart/fpdart.dart';
+import 'package:kharjam/core/errors/failures.dart';
+import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
+import 'package:kharjam/features/report/domain/entities/daily_expense_entity.dart';
+
+abstract class ReportRepository {
+  Future<Either<Failure, List<CategorySummaryEntity>>> getCategorySummary(
+    DateTime start,
+    DateTime end,
+  );
+  Future<Either<Failure, List<DailyExpenseEntity>>> getDailyExpenses(
+    DateTime start,
+    DateTime end,
+  );
+}
