@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
+import 'package:kharjam/core/utils/responsive_utils.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
-import 'package:kharjam/features/report/domain/entities/daily_expense_entity.dart';
 import 'package:kharjam/features/report/presentation/providers/report_provider.dart';
 
 class StatCard extends StatelessWidget {
@@ -83,196 +83,134 @@ class ExpensePieChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (data.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 32),
-        child: Center(
-          child: Text(AppStrings.noData, style: TextStyle(color: AppColors.mutedForeground)),
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: Responsive.scale(context, 32)),
+        child: const Center(
+          child: Text(
+            AppStrings.noData,
+            style: TextStyle(color: AppColors.mutedForeground),
+          ),
         ),
       );
     }
 
+    final chartSize = Responsive.scale(context, 200).clamp(160.0, 240.0);
+    final centerRadius = chartSize * 0.32;
+    final sectionRadius = chartSize * 0.42;
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: 220,
-          child: Stack(
-            alignment: Alignment.center,
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              PieChart(
-                PieChartData(
-                  sectionsSpace: 2,
-                  centerSpaceRadius: 60,
-                  sections: data.map((item) {
-                    return PieChartSectionData(
-                      value: item.amount,
-                      color: item.category.color,
-                      radius: 90,
-                      showTitle: false,
-                    );
-                  }).toList(),
+              Text(
+                '${AppStrings.total}: ',
+                style: TextStyle(
+                  fontSize: Responsive.fontSize(context, 13),
+                  color: AppColors.mutedForeground,
                 ),
               ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    AppStrings.total,
-                    style: TextStyle(fontSize: 11, color: AppColors.mutedForeground),
-                  ),
-                  Text(
-                    JalaliUtils.formatToman(total),
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                  ),
-                  const Text(
-                    AppStrings.toman,
-                    style: TextStyle(fontSize: 10, color: AppColors.mutedForeground),
-                  ),
-                ],
+              Text(
+                JalaliUtils.formatToman(total),
+                style: TextStyle(
+                  fontSize: Responsive.fontSize(context, 20),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                AppStrings.toman,
+                style: TextStyle(
+                  fontSize: Responsive.fontSize(context, 12),
+                  color: AppColors.mutedForeground,
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: Responsive.scale(context, 20)),
+        SizedBox(
+          height: chartSize,
+          width: chartSize,
+          child: Center(
+            child: PieChart(
+              PieChartData(
+                sectionsSpace: 2,
+                centerSpaceRadius: centerRadius,
+                sections: data.map((item) {
+                  return PieChartSectionData(
+                    value: item.amount,
+                    color: item.category.color,
+                    radius: sectionRadius,
+                    showTitle: false,
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: Responsive.scale(context, 24)),
         ...data.map((item) {
           final pct = total > 0 ? (item.amount / total) * 100 : 0;
           return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: item.category.color,
-                    shape: BoxShape.circle,
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: item.category.color,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     '${item.category.icon} ${item.category.name}',
+                    style: TextStyle(
+                      fontSize: Responsive.fontSize(context, 13),
+                    ),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Text(
-                  '${JalaliUtils.toPersianDigits(pct.toStringAsFixed(0))}٪',
-                  style: const TextStyle(color: AppColors.mutedForeground, fontSize: 13),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 90,
-                  child: Text(
-                    JalaliUtils.formatToman(item.amount),
-                    textAlign: TextAlign.left,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${JalaliUtils.toPersianDigits(pct.toStringAsFixed(0))}٪',
+                      style: TextStyle(
+                        color: AppColors.mutedForeground,
+                        fontSize: Responsive.fontSize(context, 12),
+                      ),
+                    ),
+                    Text(
+                      JalaliUtils.formatToman(item.amount),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: Responsive.fontSize(context, 13),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           );
         }),
       ],
-    );
-  }
-}
-
-class ExpenseLineChart extends StatelessWidget {
-  const ExpenseLineChart({super.key, required this.data});
-
-  final List<DailyExpenseEntity> data;
-
-  @override
-  Widget build(BuildContext context) {
-    if (data.isEmpty) {
-      return const SizedBox(
-        height: 200,
-        child: Center(
-          child: Text(AppStrings.noData, style: TextStyle(color: AppColors.mutedForeground)),
-        ),
-      );
-    }
-
-    final spots = <FlSpot>[];
-    for (var i = 0; i < data.length; i++) {
-      spots.add(FlSpot(i.toDouble(), data[i].amount));
-    }
-
-    final maxY = data.map((e) => e.amount).fold(0.0, (a, b) => a > b ? a : b);
-
-    return SizedBox(
-      height: 210,
-      child: LineChart(
-        LineChartData(
-          gridData: FlGridData(
-            show: true,
-            drawVerticalLine: false,
-            horizontalInterval: maxY > 0 ? maxY / 4 : 1,
-            getDrawingHorizontalLine: (_) => const FlLine(
-              color: AppColors.border,
-              strokeWidth: 1,
-              dashArray: [4, 4],
-            ),
-          ),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
-                getTitlesWidget: (value, meta) {
-                  if (value == 0) return const SizedBox.shrink();
-                  return Text(
-                    '${JalaliUtils.toPersianDigits((value / 1000).round())}k',
-                    style: const TextStyle(fontSize: 10, color: AppColors.mutedForeground),
-                  );
-                },
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 28,
-                interval: (data.length / 4).clamp(1, 7).toDouble(),
-                getTitlesWidget: (value, meta) {
-                  final i = value.toInt();
-                  if (i < 0 || i >= data.length) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      data[i].label,
-                      style: const TextStyle(fontSize: 10, color: AppColors.mutedForeground),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          borderData: FlBorderData(show: false),
-          minY: 0,
-          maxY: maxY * 1.2 + 1,
-          lineBarsData: [
-            LineChartBarData(
-              spots: spots,
-              isCurved: true,
-              color: AppColors.primary,
-              barWidth: 2.5,
-              dotData: const FlDotData(show: false),
-              belowBarData: BarAreaData(
-                show: true,
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.primary.withValues(alpha: 0.35),
-                    AppColors.primary.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

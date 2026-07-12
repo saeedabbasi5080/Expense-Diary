@@ -45,7 +45,9 @@ class _CategoryManagementPageState extends ConsumerState<CategoryManagementPage>
               left: 24,
               right: 24,
               top: 16,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+              bottom: MediaQuery.of(context).viewInsets.bottom +
+                  MediaQuery.of(context).padding.bottom +
+                  24,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -269,7 +271,12 @@ class _CategoryManagementPageState extends ConsumerState<CategoryManagementPage>
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                0,
+                20,
+                MediaQuery.paddingOf(context).bottom + 20,
+              ),
               child: FilledButton.icon(
                 onPressed: () => _showCategorySheet(),
                 icon: const Icon(Icons.add),

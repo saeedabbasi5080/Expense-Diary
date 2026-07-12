@@ -4,8 +4,8 @@ import 'package:kharjam/app/providers.dart';
 import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
+import 'package:kharjam/core/utils/responsive_utils.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
-import 'package:kharjam/features/report/domain/entities/daily_expense_entity.dart';
 import 'package:kharjam/features/report/domain/usecases/report_usecases.dart'
     as report_uc;
 import 'package:kharjam/features/report/presentation/providers/report_provider.dart';
@@ -21,8 +21,6 @@ class ReportPage extends ConsumerStatefulWidget {
 
 class _ReportPageState extends ConsumerState<ReportPage> {
   List<CategorySummaryEntity> _categorySummary = [];
-  List<DailyExpenseEntity> _dailyExpenses = [];
-  int _count = 0;
   var _loading = true;
   String? _error;
 
@@ -54,22 +52,15 @@ class _ReportPageState extends ConsumerState<ReportPage> {
 
     try {
       final (start, end) = _range(filter);
-      final expenseRepo = ref.read(expenseRepositoryProvider);
       final getSummary = ref.read(getCategorySummaryUseCaseProvider);
-      final getDaily = ref.read(getDailyExpensesUseCaseProvider);
 
-      final expensesResult = await expenseRepo.getExpensesByDateRange(start, end);
       final summaryResult =
           await getSummary(report_uc.DateRangeParams(start: start, end: end));
-      final dailyResult =
-          await getDaily(report_uc.DateRangeParams(start: start, end: end));
 
       if (!mounted) return;
 
       setState(() {
-        _count = expensesResult.getOrElse((_) => []).length;
         _categorySummary = summaryResult.getOrElse((_) => []);
-        _dailyExpenses = dailyResult.getOrElse((_) => []);
         _loading = false;
       });
     } catch (e) {
@@ -123,9 +114,8 @@ class _ReportPageState extends ConsumerState<ReportPage> {
 
     final filter = ref.watch(reportFilterProvider);
     final total = _categorySummary.fold<double>(0, (s, e) => s + e.amount);
-    final days = _range(filter).$2.difference(_range(filter).$1).inDays + 1;
-    final dailyAvg = days > 0 ? total / days : 0.0;
-    final topCat = _categorySummary.isEmpty ? null : _categorySummary.first;
+    final hPad = Responsive.horizontalPadding(context);
+    final bottomPad = Responsive.bottomNavPadding(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -144,16 +134,16 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                       SliverToBoxAdapter(
                         child: Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                          padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 16),
                           decoration: const BoxDecoration(
                             color: AppColors.surface,
                             border:
                                 Border(bottom: BorderSide(color: AppColors.border)),
                           ),
-                          child: const Text(
+                          child: Text(
                             AppStrings.reportTitle,
                             style: TextStyle(
-                              fontSize: 20,
+                              fontSize: Responsive.fontSize(context, 20),
                               fontWeight: FontWeight.w800,
                               color: AppColors.primary,
                             ),
@@ -171,50 +161,11 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                           ),
                         ),
                       ),
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 1.35,
-                          ),
-                          delegate: SliverChildListDelegate([
-                            StatCard(
-                              icon: Icons.receipt_long_outlined,
-                              label: AppStrings.totalExpenses,
-                              value: JalaliUtils.formatToman(total),
-                              suffix: AppStrings.toman,
-                            ),
-                            StatCard(
-                              icon: Icons.layers_outlined,
-                              label: AppStrings.transactionCount,
-                              value: JalaliUtils.toPersianDigits(_count),
-                            ),
-                            StatCard(
-                              icon: Icons.trending_up_rounded,
-                              label: AppStrings.dailyAverage,
-                              value: JalaliUtils.formatToman(dailyAvg),
-                              suffix: AppStrings.toman,
-                            ),
-                            StatCard(
-                              icon: Icons.emoji_events_outlined,
-                              label: AppStrings.topCategory,
-                              value: topCat?.category.name ?? '—',
-                              suffix: topCat != null
-                                  ? '${JalaliUtils.formatToman(topCat.amount)} ${AppStrings.toman}'
-                                  : null,
-                            ),
-                          ]),
-                        ),
-                      ),
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                          padding: EdgeInsets.fromLTRB(hPad, 0, hPad, bottomPad),
                           child: Container(
-                            padding: const EdgeInsets.all(20),
+                            padding: EdgeInsets.all(Responsive.scale(context, 20)),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
                               borderRadius: BorderRadius.circular(24),
@@ -227,53 +178,20 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                               ],
                             ),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                const Text(
+                                Text(
                                   AppStrings.byCategory,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 14,
+                                    fontSize: Responsive.fontSize(context, 14),
                                   ),
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 20),
                                 ExpensePieChart(
                                   data: _categorySummary,
                                   total: total,
                                 ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
-                          child: Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x0A000000),
-                                  blurRadius: 8,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  AppStrings.dailyTrend,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                ExpenseLineChart(data: _dailyExpenses),
                               ],
                             ),
                           ),

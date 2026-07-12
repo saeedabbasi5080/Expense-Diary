@@ -56,4 +56,9 @@ abstract final class AppStrings {
   static const deleteExpenseMessage = 'این هزینه حذف شود؟';
   static const deleteCategoryTitle = 'حذف دسته‌بندی';
   static const deleteCategoryMessage = 'این دسته حذف شود؟ هزینه‌های مرتبط به «سایر» منتقل می‌شوند.';
+  static const itemsPerPage = 'مورد';
+  static const showing = 'نمایش';
+  static const ofTotal = 'از';
+  static const previousPage = 'صفحه قبل';
+  static const nextPage = 'صفحه بعد';
 }
