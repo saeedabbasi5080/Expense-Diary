@@ -137,8 +137,9 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                           padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 16),
                           decoration: const BoxDecoration(
                             color: AppColors.surface,
-                            border:
-                                Border(bottom: BorderSide(color: AppColors.border)),
+                            border: Border(
+                              bottom: BorderSide(color: AppColors.border),
+                            ),
                           ),
                           child: Text(
                             AppStrings.reportTitle,
@@ -155,8 +156,9 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           child: DateRangeFilter(
                             selected: filter.range,
-                            onSelect: (r) =>
-                                ref.read(reportFilterProvider.notifier).setRange(r),
+                            onSelect: (r) => ref
+                                .read(reportFilterProvider.notifier)
+                                .setRange(r),
                             onCustomTap: _pickCustomRange,
                           ),
                         ),
@@ -165,7 +167,8 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(hPad, 0, hPad, bottomPad),
                           child: Container(
-                            padding: EdgeInsets.all(Responsive.scale(context, 20)),
+                            padding:
+                                EdgeInsets.all(Responsive.scale(context, 20)),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
                               borderRadius: BorderRadius.circular(24),
@@ -184,11 +187,14 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                                   AppStrings.byCategory,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: Responsive.fontSize(context, 14),
+                                    fontSize:
+                                        Responsive.fontSize(context, 14),
                                   ),
                                 ),
-                                const SizedBox(height: 20),
-                                ExpensePieChart(
+                                SizedBox(
+                                  height: Responsive.scale(context, 16),
+                                ),
+                                ExpenseCategoryReport(
                                   data: _categorySummary,
                                   total: total,
                                 ),

@@ -70,8 +70,10 @@ class StatCard extends StatelessWidget {
   }
 }
 
-class ExpensePieChart extends StatelessWidget {
-  const ExpensePieChart({
+/// Donut chart + legend — based on fl_chart [PieChartSample1] layout:
+/// chart on top (AspectRatio 1), indicators below (never beside).
+class ExpenseCategoryReport extends StatefulWidget {
+  const ExpenseCategoryReport({
     super.key,
     required this.data,
     required this.total,
@@ -81,8 +83,15 @@ class ExpensePieChart extends StatelessWidget {
   final double total;
 
   @override
+  State<ExpenseCategoryReport> createState() => _ExpenseCategoryReportState();
+}
+
+class _ExpenseCategoryReportState extends State<ExpenseCategoryReport> {
+  int _touchedIndex = -1;
+
+  @override
   Widget build(BuildContext context) {
-    if (data.isEmpty) {
+    if (widget.data.isEmpty) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: Responsive.scale(context, 32)),
         child: const Center(
@@ -94,123 +103,247 @@ class ExpensePieChart extends StatelessWidget {
       );
     }
 
-    final chartSize = Responsive.scale(context, 200).clamp(160.0, 240.0);
-    final centerRadius = chartSize * 0.32;
-    final sectionRadius = chartSize * 0.42;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-          decoration: BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                '${AppStrings.total}: ',
-                style: TextStyle(
-                  fontSize: Responsive.fontSize(context, 13),
-                  color: AppColors.mutedForeground,
-                ),
+        _TotalBanner(total: widget.total),
+        SizedBox(height: Responsive.scale(context, 20)),
+        AspectRatio(
+          aspectRatio: 1,
+          child: PieChart(
+            PieChartData(
+              pieTouchData: PieTouchData(
+                touchCallback: (event, response) {
+                  setState(() {
+                    if (!event.isInterestedForInteractions ||
+                        response == null ||
+                        response.touchedSection == null) {
+                      _touchedIndex = -1;
+                      return;
+                    }
+                    _touchedIndex =
+                        response.touchedSection!.touchedSectionIndex;
+                  });
+                },
               ),
-              Text(
+              borderData: FlBorderData(show: false),
+              sectionsSpace: 0,
+              centerSpaceRadius: 42,
+              startDegreeOffset: -90,
+              sections: _buildSections(),
+            ),
+          ),
+        ),
+        SizedBox(height: Responsive.scale(context, 16)),
+        if (widget.data.length <= 4)
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 16,
+            runSpacing: 10,
+            children: [
+              for (var i = 0; i < widget.data.length; i++)
+                _ChartLegendIndicator(
+                  color: widget.data[i].category.color,
+                  label:
+                      '${widget.data[i].category.icon} ${widget.data[i].category.name}',
+                  amount: JalaliUtils.formatToman(widget.data[i].amount),
+                  percent: _percentLabel(i),
+                  isActive: i == _touchedIndex,
+                  compact: true,
+                ),
+            ],
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: widget.data.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) => _ChartLegendIndicator(
+              color: widget.data[index].category.color,
+              label:
+                  '${widget.data[index].category.icon} ${widget.data[index].category.name}',
+              amount: JalaliUtils.formatToman(widget.data[index].amount),
+              percent: _percentLabel(index),
+              isActive: index == _touchedIndex,
+              compact: false,
+            ),
+          ),
+      ],
+    );
+  }
+
+  String _percentLabel(int index) {
+    if (widget.total <= 0) return '۰٪';
+    final pct =
+        (widget.data[index].amount / widget.total) * 100;
+    return '${JalaliUtils.toPersianDigits(pct.toStringAsFixed(0))}٪';
+  }
+
+  List<PieChartSectionData> _buildSections() {
+    return List.generate(widget.data.length, (index) {
+      final item = widget.data[index];
+      final isTouched = index == _touchedIndex;
+      final pct = widget.total > 0 ? (item.amount / widget.total) * 100 : 0;
+      final showLabel = pct >= 6;
+
+      return PieChartSectionData(
+        color: item.category.color,
+        value: item.amount,
+        title: showLabel
+            ? '${JalaliUtils.toPersianDigits(pct.toStringAsFixed(0))}٪'
+            : '',
+        radius: isTouched ? 58 : 48,
+        titleStyle: TextStyle(
+          fontSize: isTouched ? 14 : 12,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+          shadows: const [Shadow(color: Colors.black26, blurRadius: 2)],
+        ),
+        showTitle: showLabel,
+      );
+    });
+  }
+}
+
+class _TotalBanner extends StatelessWidget {
+  const _TotalBanner({required this.total});
+
+  final double total;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            '${AppStrings.total}: ',
+            style: TextStyle(
+              fontSize: Responsive.fontSize(context, 14),
+              color: AppColors.mutedForeground,
+            ),
+          ),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
                 JalaliUtils.formatToman(total),
                 style: TextStyle(
-                  fontSize: Responsive.fontSize(context, 20),
+                  fontSize: Responsive.fontSize(context, 22),
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(width: 4),
-              Text(
-                AppStrings.toman,
-                style: TextStyle(
-                  fontSize: Responsive.fontSize(context, 12),
-                  color: AppColors.mutedForeground,
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: Responsive.scale(context, 20)),
-        SizedBox(
-          height: chartSize,
-          width: chartSize,
-          child: Center(
-            child: PieChart(
-              PieChartData(
-                sectionsSpace: 2,
-                centerSpaceRadius: centerRadius,
-                sections: data.map((item) {
-                  return PieChartSectionData(
-                    value: item.amount,
-                    color: item.category.color,
-                    radius: sectionRadius,
-                    showTitle: false,
-                  );
-                }).toList(),
-              ),
             ),
           ),
-        ),
-        SizedBox(height: Responsive.scale(context, 24)),
-        ...data.map((item) {
-          final pct = total > 0 ? (item.amount / total) * 100 : 0;
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: item.category.color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    '${item.category.icon} ${item.category.name}',
-                    style: TextStyle(
-                      fontSize: Responsive.fontSize(context, 13),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${JalaliUtils.toPersianDigits(pct.toStringAsFixed(0))}٪',
-                      style: TextStyle(
-                        color: AppColors.mutedForeground,
-                        fontSize: Responsive.fontSize(context, 12),
-                      ),
-                    ),
-                    Text(
-                      JalaliUtils.formatToman(item.amount),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: Responsive.fontSize(context, 13),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+          const SizedBox(width: 4),
+          Text(
+            AppStrings.toman,
+            style: TextStyle(
+              fontSize: Responsive.fontSize(context, 13),
+              color: AppColors.mutedForeground,
             ),
-          );
-        }),
-      ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChartLegendIndicator extends StatelessWidget {
+  const _ChartLegendIndicator({
+    required this.color,
+    required this.label,
+    required this.amount,
+    required this.percent,
+    required this.isActive,
+    required this.compact,
+  });
+
+  final Color color;
+  final String label;
+  final String amount;
+  final String percent;
+  final bool isActive;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final dotSize = isActive ? 14.0 : 12.0;
+
+    if (compact) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: dotSize,
+            height: dotSize,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: Responsive.fontSize(context, 13),
+              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+              color: isActive ? AppColors.foreground : AppColors.mutedForeground,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: isActive ? color.withValues(alpha: 0.1) : AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: dotSize,
+            height: dotSize,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: Responsive.fontSize(context, 13),
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '$amount · $percent',
+            style: TextStyle(
+              fontSize: Responsive.fontSize(context, 12),
+              color: AppColors.mutedForeground,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

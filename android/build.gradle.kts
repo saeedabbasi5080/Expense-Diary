@@ -1,10 +1,12 @@
+buildscript {
+    repositories {
+        maven { url = uri("https://maven.myket.ir/") }
+    }
+}
+
 allprojects {
     repositories {
-        maven { url = uri("https://maven.aliyun.com/repository/google") }
-        maven { url = uri("https://maven.aliyun.com/repository/central") }
-        maven { url = uri("https://maven.aliyun.com/repository/public") }
-        google()
-        mavenCentral()
+        maven { url = uri("https://maven.myket.ir/") }
     }
 }
 
@@ -15,6 +17,11 @@ val newBuildDir: Directory =
 rootProject.layout.buildDirectory.value(newBuildDir)
 
 subprojects {
+    buildscript {
+        repositories {
+            maven { url = uri("https://maven.myket.ir/") }
+        }
+    }
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
