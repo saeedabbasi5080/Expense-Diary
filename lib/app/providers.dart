@@ -6,6 +6,7 @@ import 'package:kharjam/features/category/domain/usecases/category_usecases.dart
 import 'package:kharjam/features/expense/data/datasources/expense_local_datasource.dart';
 import 'package:kharjam/features/expense/data/repositories/expense_repository_impl.dart';
 import 'package:kharjam/features/expense/domain/repositories/expense_repository.dart';
+import 'package:kharjam/features/expense/domain/entities/expense_entity.dart';
 import 'package:kharjam/features/expense/domain/usecases/expense_usecases.dart';
 import 'package:kharjam/features/report/data/repositories/report_repository_impl.dart';
 import 'package:kharjam/features/report/domain/repositories/report_repository.dart';
@@ -77,6 +78,11 @@ final deleteExpenseUseCaseProvider = Provider(
 final getExpensesByDateRangeUseCaseProvider = Provider(
   (ref) => GetExpensesByDateRangeUseCase(ref.watch(expenseRepositoryProvider)),
 );
+final getExpensesByCategoryAndDateRangeUseCaseProvider = Provider(
+  (ref) => GetExpensesByCategoryAndDateRangeUseCase(
+    ref.watch(expenseRepositoryProvider),
+  ),
+);
 
 final getCategorySummaryUseCaseProvider = Provider(
   (ref) => GetCategorySummaryUseCase(ref.watch(reportRepositoryProvider)),
@@ -95,3 +101,17 @@ final expensesStreamProvider = StreamProvider((ref) {
   ref.watch(databaseInitProvider);
   return ref.watch(expenseRepositoryProvider).watchExpenses();
 });
+
+final categoryExpensesStreamProvider =
+    StreamProvider.family<List<ExpenseEntity>, CategoryDateRangeParams>(
+  (ref, params) {
+    ref.watch(databaseInitProvider);
+    return ref
+        .watch(expenseRepositoryProvider)
+        .watchExpensesByDateRangeAndCategory(
+          params.start,
+          params.end,
+          params.categoryId,
+        );
+  },
+);

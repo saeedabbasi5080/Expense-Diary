@@ -100,6 +100,29 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
   }
 
   @override
+  Stream<List<ExpenseEntity>> watchExpensesByDateRangeAndCategory(
+    DateTime start,
+    DateTime end,
+    int categoryId,
+  ) =>
+      _dataSource.watchByDateRangeAndCategory(start, end, categoryId);
+
+  @override
+  Future<Either<Failure, List<ExpenseEntity>>> getExpensesByDateRangeAndCategory(
+    DateTime start,
+    DateTime end,
+    int categoryId,
+  ) async {
+    try {
+      return right(
+        await _dataSource.getByDateRangeAndCategory(start, end, categoryId),
+      );
+    } on CacheException catch (e) {
+      return left(CacheFailure(e.message));
+    }
+  }
+
+  @override
   Future<Either<Failure, List<ExpenseEntity>>> getUnsyncedExpenses() async {
     try {
       return right(await _dataSource.getUnsynced());

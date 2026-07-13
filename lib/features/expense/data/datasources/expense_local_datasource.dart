@@ -80,6 +80,32 @@ class ExpenseLocalDataSource {
     return rows.map((r) => r.toEntity()).toList();
   }
 
+  Stream<List<ExpenseEntity>> watchByDateRangeAndCategory(
+    DateTime start,
+    DateTime end,
+    int categoryId,
+  ) =>
+      _db.expenseDao
+          .watchByDateRangeAndCategory(
+            start.millisecondsSinceEpoch,
+            end.millisecondsSinceEpoch,
+            categoryId,
+          )
+          .map((rows) => rows.map((r) => r.toEntity()).toList());
+
+  Future<List<ExpenseEntity>> getByDateRangeAndCategory(
+    DateTime start,
+    DateTime end,
+    int categoryId,
+  ) async {
+    final rows = await _db.expenseDao.getByDateRangeAndCategory(
+      start.millisecondsSinceEpoch,
+      end.millisecondsSinceEpoch,
+      categoryId,
+    );
+    return rows.map((r) => r.toEntity()).toList();
+  }
+
   Future<List<ExpenseEntity>> getUnsynced() async {
     final rows = await _db.expenseDao.getUnsynced();
     return rows.map((r) => r.toEntity()).toList();

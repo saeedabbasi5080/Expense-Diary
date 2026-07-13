@@ -14,17 +14,32 @@ abstract final class AppColors {
 
   static const List<Color> presetColors = [
     Color(0xFFE63946),
+    Color(0xFFFF6B35),
     Color(0xFFFF9F1C),
+    Color(0xFFFFC300),
+    Color(0xFF8AC926),
     Color(0xFF2EC4B6),
     Color(0xFF0D7377),
     Color(0xFF2A9DF4),
+    Color(0xFF4361EE),
+    Color(0xFF7209B7),
     Color(0xFF9B5DE5),
     Color(0xFFF15BB5),
+    Color(0xFFE07A5F),
+    Color(0xFF81B29A),
+    Color(0xFF3D405B),
     Color(0xFF6C757D),
+    Color(0xFFADB5BD),
+    Color(0xFFBC6C25),
+    Color(0xFF606C38),
+    Color(0xFF283618),
   ];
 
   static const List<String> presetIcons = [
     '🍔', '🚗', '🛍', '🧾', '🎮', '📦', '☕', '🏠',
     '💊', '🎁', '📚', '✈️', '💼', '🐾', '🎵', '💪',
+    '🍕', '🚌', '⛽', '🏥', '👕', '💇', '🎬', '🍎',
+    '🧸', '🔧', '📱', '🌐', '💡', '🍰', '🏋️', '🎨',
+    '🛒', '💳', '🏦', '🎓', '🧹', '🌿', '🍼', '🎯',
   ];
 }

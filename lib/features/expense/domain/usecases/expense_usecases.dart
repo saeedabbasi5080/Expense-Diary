@@ -105,3 +105,42 @@ class GetExpensesByDateRangeUseCase
   Future<Either<Failure, List<ExpenseEntity>>> call(DateRangeParams params) =>
       _repository.getExpensesByDateRange(params.start, params.end);
 }
+
+class CategoryDateRangeParams {
+  const CategoryDateRangeParams({
+    required this.categoryId,
+    required this.start,
+    required this.end,
+  });
+
+  final int categoryId;
+  final DateTime start;
+  final DateTime end;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CategoryDateRangeParams &&
+          categoryId == other.categoryId &&
+          start == other.start &&
+          end == other.end;
+
+  @override
+  int get hashCode => Object.hash(categoryId, start, end);
+}
+
+class GetExpensesByCategoryAndDateRangeUseCase
+    implements UseCase<List<ExpenseEntity>, CategoryDateRangeParams> {
+  GetExpensesByCategoryAndDateRangeUseCase(this._repository);
+  final ExpenseRepository _repository;
+
+  @override
+  Future<Either<Failure, List<ExpenseEntity>>> call(
+    CategoryDateRangeParams params,
+  ) =>
+      _repository.getExpensesByDateRangeAndCategory(
+        params.start,
+        params.end,
+        params.categoryId,
+      );
+}

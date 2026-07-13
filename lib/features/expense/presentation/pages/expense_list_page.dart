@@ -297,7 +297,7 @@ class _PaginationBar extends StatelessWidget {
                 onPressed: currentPage > 0
                     ? () => onPageChanged(currentPage - 1)
                     : null,
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(Icons.chevron_left_rounded),
                 tooltip: AppStrings.previousPage,
               ),
               ..._visiblePages(currentPage, totalPages).map((page) {
@@ -331,7 +331,7 @@ class _PaginationBar extends StatelessWidget {
                 onPressed: currentPage < totalPages - 1
                     ? () => onPageChanged(currentPage + 1)
                     : null,
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(Icons.chevron_right_rounded),
                 tooltip: AppStrings.nextPage,
               ),
             ],

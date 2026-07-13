@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kharjam/app/providers.dart';
 import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
@@ -8,6 +9,7 @@ import 'package:kharjam/core/utils/responsive_utils.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
 import 'package:kharjam/features/report/domain/usecases/report_usecases.dart'
     as report_uc;
+import 'package:kharjam/features/report/presentation/models/category_report_args.dart';
 import 'package:kharjam/features/report/presentation/providers/report_provider.dart';
 import 'package:kharjam/features/report/presentation/widgets/report_widgets.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
@@ -41,6 +43,40 @@ class _ReportPageState extends ConsumerState<ReportPage> {
       ReportRange.custom => 'month',
     };
     return (JalaliUtils.rangeStart(key), JalaliUtils.endOfDay(DateTime.now()));
+  }
+
+  String _rangeLabel(ReportFilterState filter) {
+    if (filter.range == ReportRange.custom &&
+        filter.customStart != null &&
+        filter.customEnd != null) {
+      return '${JalaliUtils.formatJalaliShort(filter.customStart!)} — ${JalaliUtils.formatJalaliShort(filter.customEnd!)}';
+    }
+    return switch (filter.range) {
+      ReportRange.today => AppStrings.today,
+      ReportRange.week => AppStrings.thisWeek,
+      ReportRange.month => AppStrings.thisMonth,
+      ReportRange.year => AppStrings.thisYear,
+      ReportRange.custom => AppStrings.customRange,
+    };
+  }
+
+  void _openCategoryReport(
+    CategorySummaryEntity item,
+    ReportFilterState filter,
+    double grandTotal,
+  ) {
+    final (start, end) = _range(filter);
+    final pct = grandTotal > 0 ? (item.amount / grandTotal) * 100 : 0.0;
+    context.push(
+      '/report/category/${item.category.id}',
+      extra: CategoryReportArgs(
+        start: start,
+        end: end,
+        totalAmount: item.amount,
+        percent: pct,
+        rangeLabel: _rangeLabel(filter),
+      ),
+    );
   }
 
   Future<void> _loadData(ReportFilterState filter) async {
@@ -191,12 +227,25 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                                         Responsive.fontSize(context, 14),
                                   ),
                                 ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  AppStrings.tapCategoryForDetails,
+                                  style: TextStyle(
+                                    fontSize: Responsive.fontSize(context, 12),
+                                    color: AppColors.mutedForeground,
+                                  ),
+                                ),
                                 SizedBox(
                                   height: Responsive.scale(context, 16),
                                 ),
                                 ExpenseCategoryReport(
                                   data: _categorySummary,
                                   total: total,
+                                  onCategoryTap: (item) => _openCategoryReport(
+                                    item,
+                                    filter,
+                                    total,
+                                  ),
                                 ),
                               ],
                             ),

@@ -77,10 +77,12 @@ class ExpenseCategoryReport extends StatefulWidget {
     super.key,
     required this.data,
     required this.total,
+    this.onCategoryTap,
   });
 
   final List<CategorySummaryEntity> data;
   final double total;
+  final ValueChanged<CategorySummaryEntity>? onCategoryTap;
 
   @override
   State<ExpenseCategoryReport> createState() => _ExpenseCategoryReportState();
@@ -121,8 +123,12 @@ class _ExpenseCategoryReportState extends State<ExpenseCategoryReport> {
                       _touchedIndex = -1;
                       return;
                     }
-                    _touchedIndex =
+                    final index =
                         response.touchedSection!.touchedSectionIndex;
+                    _touchedIndex = index;
+                    if (event is FlTapUpEvent && widget.onCategoryTap != null) {
+                      widget.onCategoryTap!(widget.data[index]);
+                    }
                   });
                 },
               ),
@@ -150,6 +156,9 @@ class _ExpenseCategoryReportState extends State<ExpenseCategoryReport> {
                   percent: _percentLabel(i),
                   isActive: i == _touchedIndex,
                   compact: true,
+                  onTap: widget.onCategoryTap == null
+                      ? null
+                      : () => widget.onCategoryTap!(widget.data[i]),
                 ),
             ],
           )
@@ -167,6 +176,9 @@ class _ExpenseCategoryReportState extends State<ExpenseCategoryReport> {
               percent: _percentLabel(index),
               isActive: index == _touchedIndex,
               compact: false,
+              onTap: widget.onCategoryTap == null
+                  ? null
+                  : () => widget.onCategoryTap!(widget.data[index]),
             ),
           ),
       ],
@@ -266,6 +278,7 @@ class _ChartLegendIndicator extends StatelessWidget {
     required this.percent,
     required this.isActive,
     required this.compact,
+    this.onTap,
   });
 
   final Color color;
@@ -274,13 +287,31 @@ class _ChartLegendIndicator extends StatelessWidget {
   final String percent;
   final bool isActive;
   final bool compact;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final dotSize = isActive ? 14.0 : 12.0;
+    final child = compact
+        ? _buildCompact(context, dotSize)
+        : _buildFull(context, dotSize);
 
-    if (compact) {
-      return Row(
+    if (onTap == null) return child;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(compact ? 8 : 12),
+        child: child,
+      ),
+    );
+  }
+
+  Widget _buildCompact(BuildContext context, double dotSize) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -300,10 +331,18 @@ class _ChartLegendIndicator extends StatelessWidget {
               color: isActive ? AppColors.foreground : AppColors.mutedForeground,
             ),
           ),
+          const SizedBox(width: 4),
+          Icon(
+            Icons.chevron_left_rounded,
+            size: 16,
+            color: isActive ? color : AppColors.mutedForeground,
+          ),
         ],
-      );
-    }
+      ),
+    );
+  }
 
+  Widget _buildFull(BuildContext context, double dotSize) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -341,6 +380,12 @@ class _ChartLegendIndicator extends StatelessWidget {
               color: AppColors.mutedForeground,
               fontWeight: FontWeight.w600,
             ),
+          ),
+          const SizedBox(width: 4),
+          Icon(
+            Icons.chevron_left_rounded,
+            size: 18,
+            color: isActive ? color : AppColors.mutedForeground,
           ),
         ],
       ),

@@ -25,5 +25,15 @@ abstract class ExpenseRepository {
     DateTime start,
     DateTime end,
   );
+  Stream<List<ExpenseEntity>> watchExpensesByDateRangeAndCategory(
+    DateTime start,
+    DateTime end,
+    int categoryId,
+  );
+  Future<Either<Failure, List<ExpenseEntity>>> getExpensesByDateRangeAndCategory(
+    DateTime start,
+    DateTime end,
+    int categoryId,
+  );
   Future<Either<Failure, List<ExpenseEntity>>> getUnsyncedExpenses();
 }

@@ -61,4 +61,8 @@ abstract final class AppStrings {
   static const ofTotal = 'از';
   static const previousPage = 'صفحه قبل';
   static const nextPage = 'صفحه بعد';
+  static const shareOfTotal = 'سهم از کل';
+  static const categoryExpenses = 'هزینه‌های این دسته';
+  static const tapCategoryForDetails = 'برای جزئیات بزنید';
+  static const categoryPreview = 'پیش‌نمایش دسته';
 }

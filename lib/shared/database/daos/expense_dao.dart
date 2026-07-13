@@ -68,6 +68,34 @@ class ExpenseDao extends DatabaseAccessor<AppDatabase> with _$ExpenseDaoMixin {
             ..orderBy([(t) => OrderingTerm.desc(t.date)]))
           .get();
 
+  Stream<List<Expense>> watchByDateRangeAndCategory(
+    int startMs,
+    int endMs,
+    int categoryId,
+  ) =>
+      (select(expenses)
+            ..where(
+              (t) =>
+                  t.date.isBetweenValues(startMs, endMs) &
+                  t.categoryId.equals(categoryId),
+            )
+            ..orderBy([(t) => OrderingTerm.desc(t.date)]))
+          .watch();
+
+  Future<List<Expense>> getByDateRangeAndCategory(
+    int startMs,
+    int endMs,
+    int categoryId,
+  ) =>
+      (select(expenses)
+            ..where(
+              (t) =>
+                  t.date.isBetweenValues(startMs, endMs) &
+                  t.categoryId.equals(categoryId),
+            )
+            ..orderBy([(t) => OrderingTerm.desc(t.date)]))
+          .get();
+
   Future<List<CategoryTotal>> getTotalsByCategory(int startMs, int endMs) async {
     final query = selectOnly(expenses)
       ..addColumns([expenses.categoryId, expenses.amount.sum()])
