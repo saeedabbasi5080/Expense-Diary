@@ -1,7 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:kharjam/core/constants/app_colors.dart';
+import 'package:kharjam/core/constants/nav_icons.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
@@ -23,10 +24,11 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: ui.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
@@ -41,14 +43,14 @@ class StatCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: AppColors.mutedForeground),
+              Icon(icon, size: 16, color: ui.mutedForeground),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.mutedForeground,
+                    color: ui.mutedForeground,
                   ),
                 ),
               ),
@@ -62,7 +64,7 @@ class StatCard extends StatelessWidget {
           if (suffix != null)
             Text(
               suffix!,
-              style: const TextStyle(fontSize: 11, color: AppColors.mutedForeground),
+              style: TextStyle(fontSize: 11, color: ui.mutedForeground),
             ),
         ],
       ),
@@ -93,13 +95,14 @@ class _ExpenseCategoryReportState extends State<ExpenseCategoryReport> {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     if (widget.data.isEmpty) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: Responsive.scale(context, 32)),
-        child: const Center(
+        child: Center(
           child: Text(
             AppStrings.noData,
-            style: TextStyle(color: AppColors.mutedForeground),
+            style: TextStyle(color: ui.mutedForeground),
           ),
         ),
       );
@@ -225,11 +228,12 @@ class _TotalBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: ui.background,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -241,7 +245,7 @@ class _TotalBanner extends StatelessWidget {
             '${AppStrings.total}: ',
             style: TextStyle(
               fontSize: Responsive.fontSize(context, 14),
-              color: AppColors.mutedForeground,
+              color: ui.mutedForeground,
             ),
           ),
           Flexible(
@@ -261,7 +265,7 @@ class _TotalBanner extends StatelessWidget {
             AppStrings.toman,
             style: TextStyle(
               fontSize: Responsive.fontSize(context, 13),
-              color: AppColors.mutedForeground,
+              color: ui.mutedForeground,
             ),
           ),
         ],
@@ -309,6 +313,7 @@ class _ChartLegendIndicator extends StatelessWidget {
   }
 
   Widget _buildCompact(BuildContext context, double dotSize) {
+    final ui = context.ui;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: Row(
@@ -328,14 +333,14 @@ class _ChartLegendIndicator extends StatelessWidget {
             style: TextStyle(
               fontSize: Responsive.fontSize(context, 13),
               fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-              color: isActive ? AppColors.foreground : AppColors.mutedForeground,
+              color: isActive ? ui.foreground : ui.mutedForeground,
             ),
           ),
           const SizedBox(width: 4),
           Icon(
-            Icons.chevron_left_rounded,
+            NavIcons.forward,
             size: 16,
-            color: isActive ? color : AppColors.mutedForeground,
+            color: isActive ? color : ui.mutedForeground,
           ),
         ],
       ),
@@ -343,11 +348,12 @@ class _ChartLegendIndicator extends StatelessWidget {
   }
 
   Widget _buildFull(BuildContext context, double dotSize) {
+    final ui = context.ui;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isActive ? color.withValues(alpha: 0.1) : AppColors.background,
+        color: isActive ? color.withValues(alpha: 0.1) : ui.background,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -377,15 +383,15 @@ class _ChartLegendIndicator extends StatelessWidget {
             '$amount · $percent',
             style: TextStyle(
               fontSize: Responsive.fontSize(context, 12),
-              color: AppColors.mutedForeground,
+              color: ui.mutedForeground,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(width: 4),
           Icon(
-            Icons.chevron_left_rounded,
+            NavIcons.forward,
             size: 18,
-            color: isActive ? color : AppColors.mutedForeground,
+            color: isActive ? color : ui.mutedForeground,
           ),
         ],
       ),
@@ -407,6 +413,7 @@ class DateRangeFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     final chips = [
       (ReportRange.today, AppStrings.today),
       (ReportRange.week, AppStrings.thisWeek),
@@ -436,10 +443,10 @@ class DateRangeFilter extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: active ? AppColors.primary : Colors.transparent,
+                color: active ? ui.primary : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: active ? AppColors.primary : AppColors.border,
+                  color: active ? ui.primary : ui.border,
                   width: 2,
                 ),
               ),
@@ -448,7 +455,7 @@ class DateRangeFilter extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: active ? Colors.white : AppColors.foreground,
+                  color: active ? ui.onPrimary : ui.foreground,
                 ),
               ),
             ),

@@ -1,60 +1,79 @@
 import 'package:flutter/material.dart';
-import 'package:kharjam/core/constants/app_colors.dart';
+import 'package:kharjam/core/theme/app_theme_color.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 
 abstract final class AppTheme {
   static const _fontFamily = 'Vazirmatn';
 
-  static ThemeData light() {
-    final base = ThemeData(
+  static ThemeData light(AppThemeColor color) => _build(color.seed, Brightness.light);
+
+  static ThemeData dark(AppThemeColor color) => _build(color.seed, Brightness.dark);
+
+  static ThemeData _build(Color seed, Brightness brightness) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: brightness,
+      error: const Color(0xFFE63946),
+    );
+    final ui = AppUiColors.fromColorScheme(scheme);
+
+    return ThemeData(
       useMaterial3: true,
       fontFamily: _fontFamily,
-      brightness: Brightness.light,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.primary,
-        onPrimary: AppColors.primaryForeground,
-        secondary: AppColors.secondary,
-        surface: AppColors.surface,
-        onSurface: AppColors.foreground,
-        error: AppColors.danger,
-      ),
-      scaffoldBackgroundColor: AppColors.background,
-      dividerColor: AppColors.border,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.foreground,
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: ui.background,
+      dividerColor: ui.border,
+      extensions: [ui],
+      appBarTheme: AppBarTheme(
+        backgroundColor: ui.surface,
+        foregroundColor: ui.foreground,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.background,
+        fillColor: ui.background,
+        labelStyle: TextStyle(color: ui.mutedForeground),
+        hintStyle: TextStyle(color: ui.mutedForeground),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: ui.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: ui.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderSide: BorderSide(color: ui.primary, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        backgroundColor: ui.foreground,
+        contentTextStyle: TextStyle(color: ui.surface),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: ui.primary,
+          foregroundColor: ui.onPrimary,
+        ),
+      ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.primaryForeground,
+        backgroundColor: ui.primary,
+        foregroundColor: ui.onPrimary,
         elevation: 6,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
+      cardTheme: CardThemeData(
+        color: ui.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
     );
-
-    return base;
   }
 }

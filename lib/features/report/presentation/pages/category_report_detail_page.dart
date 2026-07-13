@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kharjam/app/providers.dart';
-import 'package:kharjam/core/constants/app_colors.dart';
+import 'package:kharjam/core/constants/nav_icons.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
 import 'package:kharjam/features/category/domain/entities/category_entity.dart';
@@ -26,6 +27,7 @@ class CategoryReportDetailPage extends ConsumerWidget {
     WidgetRef ref,
     int id,
   ) async {
+    final ui = context.ui;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -38,7 +40,7 @@ class CategoryReportDetailPage extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(backgroundColor: ui.danger),
             child: const Text(AppStrings.delete),
           ),
         ],
@@ -60,6 +62,7 @@ class CategoryReportDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ui = context.ui;
     final categoriesAsync = ref.watch(categoriesStreamProvider);
     final expensesAsync = ref.watch(
       categoryExpensesStreamProvider(
@@ -73,10 +76,10 @@ class CategoryReportDetailPage extends ConsumerWidget {
     final hPad = Responsive.horizontalPadding(context);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ui.background,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_forward_rounded),
+          icon: const Icon(NavIcons.back),
           onPressed: () => context.pop(),
         ),
         title: categoriesAsync.maybeWhen(
@@ -146,12 +149,12 @@ class CategoryReportDetailPage extends ConsumerWidget {
                     ),
                   ),
                   if (expenses.isEmpty)
-                    const SliverFillRemaining(
+                    SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
                         child: Text(
                           AppStrings.noData,
-                          style: TextStyle(color: AppColors.mutedForeground),
+                          style: TextStyle(color: ui.mutedForeground),
                         ),
                       ),
                     )
@@ -207,10 +210,11 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: ui.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
@@ -225,9 +229,9 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Text(
             args.rangeLabel,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppColors.mutedForeground,
+              color: ui.mutedForeground,
             ),
           ),
           const SizedBox(height: 12),
@@ -240,7 +244,7 @@ class _SummaryCard extends StatelessWidget {
                   suffix: AppStrings.toman,
                 ),
               ),
-              Container(width: 1, height: 40, color: AppColors.border),
+              Container(width: 1, height: 40, color: ui.border),
               Expanded(
                 child: _StatBlock(
                   label: AppStrings.shareOfTotal,
@@ -248,7 +252,7 @@ class _SummaryCard extends StatelessWidget {
                       '${JalaliUtils.toPersianDigits(args.percent.toStringAsFixed(0))}٪',
                 ),
               ),
-              Container(width: 1, height: 40, color: AppColors.border),
+              Container(width: 1, height: 40, color: ui.border),
               Expanded(
                 child: _StatBlock(
                   label: AppStrings.transactionCount,
@@ -276,13 +280,14 @@ class _StatBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Column(
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
-            color: AppColors.mutedForeground,
+            color: ui.mutedForeground,
           ),
           textAlign: TextAlign.center,
         ),
@@ -303,9 +308,9 @@ class _StatBlock extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text(
                   suffix!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.mutedForeground,
+                    color: ui.mutedForeground,
                   ),
                 ),
               ],

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 
 class BottomNavBar extends StatelessWidget {
   const BottomNavBar({
@@ -15,10 +15,11 @@ class BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: ui.surface,
+        border: Border(top: BorderSide(color: ui.border)),
       ),
       child: SafeArea(
         top: false,
@@ -38,16 +39,16 @@ class BottomNavBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Material(
                   elevation: 6,
-                  shadowColor: AppColors.primary.withValues(alpha: 0.35),
+                  shadowColor: ui.primary.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(16),
-                  color: AppColors.primary,
+                  color: ui.primary,
                   child: InkWell(
                     onTap: onAddExpense,
                     borderRadius: BorderRadius.circular(16),
-                    child: const SizedBox(
+                    child: SizedBox(
                       width: 56,
                       height: 56,
-                      child: Icon(Icons.add, color: Colors.white, size: 28),
+                      child: Icon(Icons.add, color: ui.onPrimary, size: 28),
                     ),
                   ),
                 ),
@@ -83,6 +84,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -94,13 +96,13 @@ class _NavItem extends StatelessWidget {
             height: 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: active ? AppColors.primarySoft : Colors.transparent,
+              color: active ? ui.primarySoft : Colors.transparent,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Icon(
               icon,
               size: 22,
-              color: active ? AppColors.primary : AppColors.mutedForeground,
+              color: active ? ui.primary : ui.mutedForeground,
             ),
           ),
           const SizedBox(height: 4),
@@ -109,7 +111,7 @@ class _NavItem extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: active ? AppColors.primary : AppColors.mutedForeground,
+              color: active ? ui.primary : ui.mutedForeground,
             ),
           ),
         ],

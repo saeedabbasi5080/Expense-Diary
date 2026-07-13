@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kharjam/app/providers.dart';
-import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
@@ -144,6 +144,7 @@ class _ReportPageState extends ConsumerState<ReportPage> {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     ref.listen<ReportFilterState>(reportFilterProvider, (previous, next) {
       if (previous != next) _loadData(next);
     });
@@ -154,7 +155,7 @@ class _ReportPageState extends ConsumerState<ReportPage> {
     final bottomPad = Responsive.bottomNavPadding(context);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ui.background,
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -171,10 +172,10 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                         child: Container(
                           width: double.infinity,
                           padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 16),
-                          decoration: const BoxDecoration(
-                            color: AppColors.surface,
+                          decoration: BoxDecoration(
+                            color: ui.surface,
                             border: Border(
-                              bottom: BorderSide(color: AppColors.border),
+                              bottom: BorderSide(color: ui.border),
                             ),
                           ),
                           child: Text(
@@ -182,7 +183,7 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                             style: TextStyle(
                               fontSize: Responsive.fontSize(context, 20),
                               fontWeight: FontWeight.w800,
-                              color: AppColors.primary,
+                              color: ui.primary,
                             ),
                           ),
                         ),
@@ -206,7 +207,7 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                             padding:
                                 EdgeInsets.all(Responsive.scale(context, 20)),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: ui.surface,
                               borderRadius: BorderRadius.circular(24),
                               boxShadow: const [
                                 BoxShadow(
@@ -232,7 +233,7 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                                   AppStrings.tapCategoryForDetails,
                                   style: TextStyle(
                                     fontSize: Responsive.fontSize(context, 12),
-                                    color: AppColors.mutedForeground,
+                                    color: ui.mutedForeground,
                                   ),
                                 ),
                                 SizedBox(

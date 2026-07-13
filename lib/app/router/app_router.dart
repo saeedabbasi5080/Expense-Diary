@@ -7,6 +7,9 @@ import 'package:kharjam/features/expense/presentation/pages/expense_list_page.da
 import 'package:kharjam/features/report/presentation/pages/category_report_detail_page.dart';
 import 'package:kharjam/features/report/presentation/pages/report_page.dart';
 import 'package:kharjam/features/report/presentation/models/category_report_args.dart';
+import 'package:kharjam/features/settings/presentation/pages/about_page.dart';
+import 'package:kharjam/features/settings/presentation/pages/settings_page.dart';
+import 'package:kharjam/features/settings/presentation/pages/theme_settings_page.dart';
 import 'package:kharjam/shared/widgets/app_shell.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -47,6 +50,21 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/categories',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const CategoryManagementPage(),
+      ),
+      GoRoute(
+        path: '/settings',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: '/settings/theme',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ThemeSettingsPage(),
+      ),
+      GoRoute(
+        path: '/about',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AboutPage(),
       ),
       GoRoute(
         path: '/report/category/:id',

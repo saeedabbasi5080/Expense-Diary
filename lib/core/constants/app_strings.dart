@@ -65,4 +65,31 @@ abstract final class AppStrings {
   static const categoryExpenses = 'هزینه‌های این دسته';
   static const tapCategoryForDetails = 'برای جزئیات بزنید';
   static const categoryPreview = 'پیش‌نمایش دسته';
+  static const settings = 'تنظیمات';
+  static const aboutApp = 'درباره برنامه';
+  static const appTagline = 'دفترچه هزینه روزانه، آفلاین';
+  static const aboutDescriptionSummary =
+      'خرجم برای ثبت سریع هزینه‌های روزانه ساخته شده';
+  static const aboutSimple = 'ساده';
+  static const aboutLightweight = 'سبک';
+  static const aboutNoComplexity = 'بدون پیچیدگی';
+  static const aboutOffline = 'کاملاً آفلاین';
+  static const aboutLocalData = 'داده‌ها فقط روی گوشی شما';
+  static const aboutNoAccount = 'بدون حساب کاربری';
+  static const developer = 'توسعه‌دهنده';
+  static const contactDeveloper = 'تماس با توسعه‌دهنده';
+  static const githubProject = 'گیت‌هاب پروژه';
+  static const telegram = 'تلگرام';
+  static const versionLabel = 'نسخه';
+  static const settingsCategoriesSubtitle = 'دسته‌بندی‌های پیش‌فرض و سفارشی';
+  static const settingsAboutSubtitle = 'اطلاعات برنامه و توسعه‌دهنده';
+  static const appearance = 'ظاهر برنامه';
+  static const settingsAppearanceSubtitle = 'رنگ تم و حالت شب';
+  static const themeMode = 'حالت نمایش';
+  static const lightMode = 'روشن';
+  static const darkMode = 'شب';
+  static const themeColor = 'رنگ تم';
+  static const themeColorHint = 'یکی از ۵ رنگ را برای تم برنامه انتخاب کنید';
+  static const linkOpenFailed = 'لینک باز نشد';
+  static const emailOpenFailed = 'ایمیل باز نشد';
 }

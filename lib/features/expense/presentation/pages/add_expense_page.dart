@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/features/expense/presentation/providers/expense_form_provider.dart';
-import 'package:kharjam/features/expense/presentation/widgets/expense_widgets.dart';
+import 'package:kharjam/features/expense/presentation/widgets/expense_category_picker.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 
 class AddExpensePage extends ConsumerStatefulWidget {
@@ -70,6 +70,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     final form = ref.watch(expenseFormProvider);
     final isEdit = widget.editId != null || form.isEditing;
 
@@ -92,9 +93,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(context).size.height * 0.92,
               ),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              decoration: BoxDecoration(
+                color: ui.surface,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: SafeArea(
                 top: false,
@@ -110,7 +111,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                         width: 48,
                         height: 6,
                         decoration: BoxDecoration(
-                          color: AppColors.border,
+                          color: ui.border,
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
@@ -142,13 +143,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                             ],
                           ),
                           const SizedBox(height: 16),
-                          const Align(
+                          Align(
                             alignment: Alignment.centerRight,
                             child: Text(
                               AppStrings.amount,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.mutedForeground,
+                                color: ui.mutedForeground,
                               ),
                             ),
                           ),
@@ -161,37 +162,37 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                               fontSize: 32,
                               fontWeight: FontWeight.bold,
                             ),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: '۰',
                               suffixText: AppStrings.toman,
                               suffixStyle: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.mutedForeground,
+                                color: ui.mutedForeground,
                               ),
                             ),
                             onChanged: _onAmountChanged,
                           ),
                           const SizedBox(height: 20),
-                          const Align(
+                          Align(
                             alignment: Alignment.centerRight,
                             child: Text(
                               AppStrings.category,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.mutedForeground,
+                                color: ui.mutedForeground,
                               ),
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const CategoryChipPicker(),
+                          const CategoryGridPicker(),
                           const SizedBox(height: 20),
-                          const Align(
+                          Align(
                             alignment: Alignment.centerRight,
                             child: Text(
                               AppStrings.date,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.mutedForeground,
+                                color: ui.mutedForeground,
                               ),
                             ),
                           ),
@@ -219,9 +220,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                                 vertical: 14,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.background,
+                                color: ui.background,
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: AppColors.border),
+                                border: Border.all(color: ui.border),
                               ),
                               child: Text(
                                 JalaliUtils.formatJalaliDate(
@@ -232,13 +233,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                             ),
                           ),
                           const SizedBox(height: 20),
-                          const Align(
+                          Align(
                             alignment: Alignment.centerRight,
                             child: Text(
                               AppStrings.note,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.mutedForeground,
+                                color: ui.mutedForeground,
                               ),
                             ),
                           ),
@@ -297,19 +298,19 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                                           }
                                         },
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
+                                    backgroundColor: ui.primary,
                                     minimumSize: const Size.fromHeight(56),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                   ),
                                   child: form.isSaving
-                                      ? const SizedBox(
+                                      ? SizedBox(
                                           width: 24,
                                           height: 24,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            color: Colors.white,
+                                            color: ui.onPrimary,
                                           ),
                                         )
                                       : Text(

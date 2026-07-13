@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kharjam/app/providers.dart';
-import 'package:kharjam/core/constants/app_colors.dart';
+import 'package:kharjam/core/constants/nav_icons.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/features/category/domain/entities/category_entity.dart';
 import 'package:kharjam/features/category/presentation/widgets/category_form_sheet.dart';
 
@@ -12,13 +13,14 @@ class CategoryManagementPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ui = context.ui;
     final categoriesAsync = ref.watch(categoriesStreamProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ui.background,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_forward_rounded),
+          icon: const Icon(NavIcons.back),
           onPressed: () => context.pop(),
         ),
         title: const Text(
@@ -60,7 +62,7 @@ class CategoryManagementPage extends ConsumerWidget {
                 icon: const Icon(Icons.add),
                 label: const Text(AppStrings.addCategory),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: ui.primary,
                   minimumSize: const Size.fromHeight(56),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -81,6 +83,7 @@ class CategoryManagementPage extends ConsumerWidget {
     WidgetRef ref,
     int id,
   ) async {
+    final ui = context.ui;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -93,7 +96,7 @@ class CategoryManagementPage extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(backgroundColor: ui.danger),
             child: const Text(AppStrings.delete),
           ),
         ],
@@ -127,10 +130,11 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: ui.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
@@ -162,25 +166,25 @@ class _CategoryTile extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 if (category.isDefault)
-                  const Text(
+                  Text(
                     AppStrings.defaultCategory,
-                    style: TextStyle(fontSize: 11, color: AppColors.mutedForeground),
+                    style: TextStyle(fontSize: 11, color: ui.mutedForeground),
                   ),
               ],
             ),
           ),
           if (category.isDefault)
-            const Icon(Icons.lock_outline, size: 18, color: AppColors.mutedForeground)
+            Icon(Icons.lock_outline, size: 18, color: ui.mutedForeground)
           else ...[
             IconButton(
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined, size: 20),
-              color: AppColors.primary,
+              color: ui.primary,
               tooltip: AppStrings.edit,
             ),
             IconButton(
               onPressed: onDelete,
-              icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+              icon: Icon(Icons.delete_outline, color: ui.danger),
               tooltip: AppStrings.delete,
             ),
           ],

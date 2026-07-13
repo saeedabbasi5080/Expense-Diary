@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kharjam/app/providers.dart';
 import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/features/category/domain/entities/category_entity.dart';
 import 'package:kharjam/features/category/domain/usecases/category_usecases.dart';
 import 'package:kharjam/features/category/presentation/widgets/category_picker_widgets.dart';
@@ -102,6 +103,7 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     final sheetHeight = MediaQuery.sizeOf(context).height * 0.9;
 
     return Padding(
@@ -110,9 +112,9 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
       ),
       child: Container(
         height: sheetHeight,
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: ui.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
           children: [
@@ -121,7 +123,7 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: ui.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -159,12 +161,12 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
                   TextField(
                     controller: _nameController,
                     textAlign: TextAlign.right,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: AppStrings.categoryName,
                       hintText: AppStrings.categoryNamePlaceholder,
                       filled: true,
-                      fillColor: AppColors.background,
-                      border: OutlineInputBorder(
+                      fillColor: ui.background,
+                      border: const OutlineInputBorder(
                         borderRadius: BorderRadius.all(Radius.circular(14)),
                         borderSide: BorderSide.none,
                       ),
@@ -194,19 +196,19 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
               child: FilledButton(
                 onPressed: _saving ? null : _save,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: ui.primary,
                   minimumSize: const Size.fromHeight(56),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 child: _saving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: ui.onPrimary,
                         ),
                       )
                     : Text(

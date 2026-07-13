@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kharjam/app/providers.dart';
-import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/features/category/domain/entities/category_entity.dart';
 import 'package:kharjam/features/expense/domain/entities/expense_entity.dart';
-import 'package:kharjam/features/expense/presentation/providers/expense_form_provider.dart';
 
 class ExpenseTile extends StatelessWidget {
   const ExpenseTile({
@@ -24,8 +21,9 @@ class ExpenseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Material(
-      color: AppColors.surface,
+      color: ui.surface,
       borderRadius: BorderRadius.circular(16),
       elevation: 0,
       shadowColor: const Color(0x0A000000),
@@ -72,18 +70,18 @@ class ExpenseTile extends StatelessWidget {
                     if (expense.note != null && expense.note!.isNotEmpty)
                       Text(
                         expense.note!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.mutedForeground,
+                          color: ui.mutedForeground,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     const SizedBox(height: 2),
                     Text(
                       JalaliUtils.formatJalaliDate(expense.date),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.mutedForeground,
+                        color: ui.mutedForeground,
                       ),
                     ),
                   ],
@@ -94,26 +92,26 @@ class ExpenseTile extends StatelessWidget {
                 children: [
                   Text(
                     JalaliUtils.formatToman(expense.amount),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
-                      color: AppColors.danger,
+                      color: ui.danger,
                     ),
                   ),
-                  const Text(
+                  Text(
                     AppStrings.toman,
                     style: TextStyle(
                       fontSize: 10,
-                      color: AppColors.mutedForeground,
+                      color: ui.mutedForeground,
                     ),
                   ),
                 ],
               ),
               if (onEdit != null || onDelete != null)
                 PopupMenuButton<String>(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.more_vert_rounded,
-                    color: AppColors.mutedForeground,
+                    color: ui.mutedForeground,
                     size: 20,
                   ),
                   onSelected: (value) {
@@ -133,13 +131,13 @@ class ExpenseTile extends StatelessWidget {
                         ),
                       ),
                     if (onDelete != null)
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete',
                         child: Row(
                           children: [
-                            Icon(Icons.delete_outline, size: 18, color: AppColors.danger),
-                            SizedBox(width: 8),
-                            Text(AppStrings.delete, style: TextStyle(color: AppColors.danger)),
+                            Icon(Icons.delete_outline, size: 18, color: ui.danger),
+                            const SizedBox(width: 8),
+                            Text(AppStrings.delete, style: TextStyle(color: ui.danger)),
                           ],
                         ),
                       ),
@@ -149,73 +147,6 @@ class ExpenseTile extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class CategoryChipPicker extends ConsumerWidget {
-  const CategoryChipPicker({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final categories = ref.watch(categoriesStreamProvider);
-    final form = ref.watch(expenseFormProvider);
-
-    return categories.when(
-      data: (cats) {
-        if (cats.isEmpty) return const SizedBox.shrink();
-        final selectedId = form.categoryId ?? cats.first.id;
-        if (form.categoryId == null) {
-          Future.microtask(
-            () => ref.read(expenseFormProvider.notifier).setCategoryId(cats.first.id),
-          );
-        }
-
-        return SizedBox(
-          height: 44,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: cats.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final cat = cats[index];
-              final active = cat.id == selectedId;
-              return GestureDetector(
-                onTap: () =>
-                    ref.read(expenseFormProvider.notifier).setCategoryId(cat.id),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: active ? cat.color : Colors.transparent,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: cat.color, width: 2),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(cat.icon, style: const TextStyle(fontSize: 16)),
-                      const SizedBox(width: 6),
-                      Text(
-                        cat.name,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: active ? Colors.white : cat.color,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      },
-      loading: () => const SizedBox(
-        height: 44,
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-      ),
-      error: (_, __) => const SizedBox.shrink(),
     );
   }
 }

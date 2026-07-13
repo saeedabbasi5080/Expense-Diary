@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/features/category/presentation/widgets/category_icon_groups.dart';
 
 class CategoryLivePreview extends StatelessWidget {
@@ -17,23 +18,24 @@ class CategoryLivePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     final displayName = name.trim().isEmpty ? AppStrings.categoryNamePlaceholder : name.trim();
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: ui.background,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: ui.border),
       ),
       child: Column(
         children: [
           Text(
             AppStrings.categoryPreview,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.mutedForeground,
+              color: ui.mutedForeground,
             ),
           ),
           const SizedBox(height: 12),
@@ -88,6 +90,7 @@ class CategoryColorPickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -118,7 +121,7 @@ class CategoryColorPickerRow extends StatelessWidget {
                     color: color,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: isSelected ? AppColors.foreground : Colors.transparent,
+                      color: isSelected ? ui.foreground : Colors.transparent,
                       width: isSelected ? 3 : 0,
                     ),
                     boxShadow: isSelected
@@ -158,6 +161,7 @@ class CategoryIconPickerGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -174,9 +178,9 @@ class CategoryIconPickerGrid extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: Text(
               entry.key,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppColors.mutedForeground,
+                color: ui.mutedForeground,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -224,6 +228,7 @@ class _IconCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -235,10 +240,10 @@ class _IconCell extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected
                 ? accentColor.withValues(alpha: 0.14)
-                : AppColors.background,
+                : ui.background,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? accentColor : AppColors.border,
+              color: isSelected ? accentColor : ui.border,
               width: isSelected ? 2 : 1,
             ),
           ),

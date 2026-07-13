@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kharjam/app/providers.dart';
-import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/constants/nav_icons.dart';
+import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
 import 'package:kharjam/features/expense/presentation/widgets/expense_widgets.dart';
@@ -26,6 +27,7 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
     WidgetRef ref,
     int id,
   ) async {
+    final ui = context.ui;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -38,7 +40,7 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(backgroundColor: ui.danger),
             child: const Text(AppStrings.delete),
           ),
         ],
@@ -67,22 +69,23 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     final expensesAsync = ref.watch(expensesStreamProvider);
     final categoriesAsync = ref.watch(categoriesStreamProvider);
     final hPad = Responsive.horizontalPadding(context);
     final bottomPad = Responsive.bottomNavPadding(context);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ui.background,
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
               child: Container(
                 padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 16),
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(bottom: BorderSide(color: AppColors.border)),
+                decoration: BoxDecoration(
+                  color: ui.surface,
+                  border: Border(bottom: BorderSide(color: ui.border)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -92,14 +95,14 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
                       style: TextStyle(
                         fontSize: Responsive.fontSize(context, 20),
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
+                        color: ui.primary,
                       ),
                     ),
                     IconButton(
-                      onPressed: () => context.push('/categories'),
+                      onPressed: () => context.push('/settings'),
                       icon: const Icon(Icons.settings_outlined),
-                      color: AppColors.mutedForeground,
-                      tooltip: AppStrings.manageCategories,
+                      color: ui.mutedForeground,
+                      tooltip: AppStrings.settings,
                     ),
                   ],
                 ),
@@ -122,7 +125,7 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
                         style: TextStyle(
                           fontSize: Responsive.fontSize(context, 13),
                           fontWeight: FontWeight.bold,
-                          color: AppColors.mutedForeground.withValues(alpha: 0.9),
+                          color: ui.mutedForeground.withValues(alpha: 0.9),
                         ),
                       ),
                     ),
@@ -220,12 +223,13 @@ class _PageSizeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: ui.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: ui.border),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
@@ -233,7 +237,7 @@ class _PageSizeSelector extends StatelessWidget {
           isDense: true,
           style: TextStyle(
             fontSize: Responsive.fontSize(context, 12),
-            color: AppColors.foreground,
+            color: ui.foreground,
             fontWeight: FontWeight.w600,
           ),
           items: _pageSizeOptions
@@ -270,15 +274,16 @@ class _PaginationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     final start = currentPage * pageSize + 1;
     final end = ((currentPage + 1) * pageSize).clamp(0, totalItems);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: ui.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: ui.border),
       ),
       child: Column(
         children: [
@@ -286,7 +291,7 @@ class _PaginationBar extends StatelessWidget {
             '${AppStrings.showing} ${JalaliUtils.toPersianDigits(start)}–${JalaliUtils.toPersianDigits(end)} ${AppStrings.ofTotal} ${JalaliUtils.toPersianDigits(totalItems)}',
             style: TextStyle(
               fontSize: Responsive.fontSize(context, 11),
-              color: AppColors.mutedForeground,
+              color: ui.mutedForeground,
             ),
           ),
           const SizedBox(height: 8),
@@ -297,7 +302,7 @@ class _PaginationBar extends StatelessWidget {
                 onPressed: currentPage > 0
                     ? () => onPageChanged(currentPage - 1)
                     : null,
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(NavIcons.pagePrevious),
                 tooltip: AppStrings.previousPage,
               ),
               ..._visiblePages(currentPage, totalPages).map((page) {
@@ -305,7 +310,7 @@ class _PaginationBar extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: Material(
-                    color: active ? AppColors.primary : Colors.transparent,
+                    color: active ? ui.primary : Colors.transparent,
                     borderRadius: BorderRadius.circular(8),
                     child: InkWell(
                       onTap: () => onPageChanged(page),
@@ -319,7 +324,7 @@ class _PaginationBar extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: active ? Colors.white : AppColors.foreground,
+                            color: active ? ui.onPrimary : ui.foreground,
                           ),
                         ),
                       ),
@@ -331,7 +336,7 @@ class _PaginationBar extends StatelessWidget {
                 onPressed: currentPage < totalPages - 1
                     ? () => onPageChanged(currentPage + 1)
                     : null,
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(NavIcons.pageNext),
                 tooltip: AppStrings.nextPage,
               ),
             ],
@@ -360,6 +365,7 @@ class _MonthSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return expensesAsync.when(
       data: (expenses) {
         var total = 0.0;
@@ -372,14 +378,19 @@ class _MonthSummaryCard extends StatelessWidget {
           }
         }
 
+        final primaryHsl = HSLColor.fromColor(ui.primary);
+        final gradientEnd = primaryHsl
+            .withLightness((primaryHsl.lightness * 0.75).clamp(0.0, 1.0))
+            .toColor();
+
         return Container(
           padding: EdgeInsets.all(Responsive.scale(context, 20)),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [AppColors.primary, Color(0xFF0A5C5F)],
+              colors: [ui.primary, gradientEnd],
             ),
             boxShadow: const [
               BoxShadow(
@@ -454,14 +465,15 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     final hPad = Responsive.horizontalPadding(context);
     return Container(
       margin: EdgeInsets.all(hPad),
       padding: EdgeInsets.all(Responsive.scale(context, 40)),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: ui.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border, style: BorderStyle.solid),
+        border: Border.all(color: ui.border, style: BorderStyle.solid),
       ),
       child: Column(
         children: [
@@ -469,8 +481,8 @@ class _EmptyState extends StatelessWidget {
             width: Responsive.scale(context, 80),
             height: Responsive.scale(context, 80),
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoft,
+            decoration: BoxDecoration(
+              color: ui.primarySoft,
               shape: BoxShape.circle,
             ),
             child: Text('💸', style: TextStyle(fontSize: Responsive.scale(context, 36))),
@@ -488,7 +500,7 @@ class _EmptyState extends StatelessWidget {
             AppStrings.emptySubtitle,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppColors.mutedForeground,
+              color: ui.mutedForeground,
               fontSize: Responsive.fontSize(context, 13),
             ),
           ),
