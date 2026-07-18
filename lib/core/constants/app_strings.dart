@@ -17,6 +17,7 @@ abstract final class AppStrings {
   static const defaultCategory = 'دسته پیش‌فرض';
   static const addCategory = 'افزودن دسته‌بندی جدید';
   static const newCategory = 'دسته‌بندی جدید';
+  static const newCategoryShort = 'دسته جدید';
   static const categoryName = 'نام';
   static const categoryNamePlaceholder = 'مثلاً ورزش';
   static const enterCategoryName = 'نام دسته را وارد کنید';
@@ -45,6 +46,7 @@ abstract final class AppStrings {
   static const emptySubtitle = 'با دکمه زیر اولین هزینه‌ی خود را ثبت کنید';
   static const monthTransactions = 'تراکنش این ماه';
   static const cancel = 'لغو';
+  static const confirm = 'تایید';
   static const edit = 'ویرایش';
   static const delete = 'حذف';
   static const editExpense = 'ویرایش هزینه';

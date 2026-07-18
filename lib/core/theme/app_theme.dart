@@ -10,10 +10,21 @@ abstract final class AppTheme {
   static ThemeData dark(AppThemeColor color) => _build(color.seed, Brightness.dark);
 
   static ThemeData _build(Color seed, Brightness brightness) {
+    // Keep the user's chosen seed as primary. fromSeed alone can mute pinks
+    // toward dusty/brown tones in light mode.
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
       error: const Color(0xFFE63946),
+    ).copyWith(
+      primary: seed,
+      onPrimary: Colors.white,
+      primaryContainer: Color.alphaBlend(
+        seed.withValues(alpha: brightness == Brightness.dark ? 0.28 : 0.16),
+        brightness == Brightness.dark
+            ? const Color(0xFF121212)
+            : Colors.white,
+      ),
     );
     final ui = AppUiColors.fromColorScheme(scheme);
 

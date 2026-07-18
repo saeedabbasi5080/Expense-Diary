@@ -13,26 +13,26 @@ abstract final class AppColors {
   static const Color border = Color(0xFFE9ECEF);
 
   static const List<Color> presetColors = [
-    Color(0xFFE63946),
-    Color(0xFFFF6B35),
-    Color(0xFFFF9F1C),
-    Color(0xFFFFC300),
-    Color(0xFF8AC926),
-    Color(0xFF2EC4B6),
-    Color(0xFF0D7377),
-    Color(0xFF2A9DF4),
-    Color(0xFF4361EE),
-    Color(0xFF7209B7),
-    Color(0xFF9B5DE5),
-    Color(0xFFF15BB5),
-    Color(0xFFE07A5F),
-    Color(0xFF81B29A),
-    Color(0xFF3D405B),
-    Color(0xFF6C757D),
-    Color(0xFFADB5BD),
-    Color(0xFFBC6C25),
-    Color(0xFF606C38),
-    Color(0xFF283618),
+    Color(0xFFE11D48), // vivid red
+    Color(0xFFFF4D00), // fiery orange-red
+    Color(0xFFFF8A00), // bright orange
+    Color(0xFFFFC400), // vivid amber
+    Color(0xFF7CDB00), // lime
+    Color(0xFF00C2A8), // teal
+    Color(0xFF0D9488), // deep teal
+    Color(0xFF1E90FF), // sky blue
+    Color(0xFF3B5BFF), // indigo
+    Color(0xFF7C3AED), // purple
+    Color(0xFFA855F7), // violet
+    Color(0xFFEC4899), // true pink
+    Color(0xFFFF5C8A), // hot rose
+    Color(0xFF14B8A6), // aqua sage
+    Color(0xFF334155), // slate
+    Color(0xFF64748B), // gray
+    Color(0xFF94A3B8), // light gray
+    Color(0xFFD97706), // warm amber-brown
+    Color(0xFF65A30D), // olive
+    Color(0xFF3F6212), // dark olive
   ];
 
   static const List<String> presetIcons = [

@@ -12,6 +12,7 @@ import 'package:kharjam/features/report/domain/usecases/report_usecases.dart'
 import 'package:kharjam/features/report/presentation/models/category_report_args.dart';
 import 'package:kharjam/features/report/presentation/providers/report_provider.dart';
 import 'package:kharjam/features/report/presentation/widgets/report_widgets.dart';
+import 'package:kharjam/core/utils/persian_picker_utils.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 
 class ReportPage extends ConsumerStatefulWidget {
@@ -109,28 +110,31 @@ class _ReportPageState extends ConsumerState<ReportPage> {
   }
 
   Future<void> _pickCustomRange() async {
+    final filter = ref.read(reportFilterProvider);
     final now = Jalali.now();
-    final start = await showPersianDatePicker(
-      context: context,
-      initialDate: now,
-      firstDate: Jalali(1380, 1, 1),
-      lastDate: now,
-      helpText: AppStrings.fromDate,
-    );
-    if (start == null || !mounted) return;
 
-    final end = await showPersianDatePicker(
-      context: context,
-      initialDate: start,
-      firstDate: start,
-      lastDate: now,
-      helpText: AppStrings.toDate,
+    JalaliRange? initialRange;
+    if (filter.customStart != null && filter.customEnd != null) {
+      initialRange = JalaliRange(
+        start: Jalali.fromDateTime(filter.customStart!),
+        end: Jalali.fromDateTime(filter.customEnd!),
+      );
+    } else {
+      initialRange = JalaliRange(
+        start: Jalali(now.year, now.month, 1),
+        end: now,
+      );
+    }
+
+    final picked = await PersianPickerUtils.showDateRangePicker(
+      context,
+      initialDateRange: initialRange,
     );
-    if (end == null || !mounted) return;
+    if (picked?.start == null || picked?.end == null || !mounted) return;
 
     ref.read(reportFilterProvider.notifier).setCustomRange(
-          start.toDateTime(),
-          end.toDateTime(),
+          picked!.start.toDateTime(),
+          picked.end.toDateTime(),
         );
   }
 

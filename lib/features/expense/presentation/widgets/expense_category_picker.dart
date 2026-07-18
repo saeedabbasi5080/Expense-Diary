@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kharjam/app/providers.dart';
+import 'package:kharjam/core/constants/app_strings.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/features/category/domain/entities/category_entity.dart';
+import 'package:kharjam/features/category/presentation/widgets/category_form_sheet.dart';
 import 'package:kharjam/features/expense/presentation/providers/expense_form_provider.dart';
 
 /// Icon grid for quick category pick (Wallet / Spendee / Material icon-button pattern).
@@ -16,10 +18,8 @@ class CategoryGridPicker extends ConsumerWidget {
 
     return categories.when(
       data: (cats) {
-        if (cats.isEmpty) return const SizedBox.shrink();
-
-        final selectedId = form.categoryId ?? cats.first.id;
-        if (form.categoryId == null) {
+        final selectedId = form.categoryId ?? (cats.isEmpty ? null : cats.first.id);
+        if (cats.isNotEmpty && form.categoryId == null) {
           Future.microtask(
             () => ref.read(expenseFormProvider.notifier).setCategoryId(cats.first.id),
           );
@@ -34,8 +34,18 @@ class CategoryGridPicker extends ConsumerWidget {
             crossAxisSpacing: 10,
             childAspectRatio: 0.82,
           ),
-          itemCount: cats.length,
+          itemCount: cats.length + 1,
           itemBuilder: (context, index) {
+            if (index == cats.length) {
+              return _AddCategoryGridCell(
+                onTap: () async {
+                  final created = await showCategoryFormSheet(context: context);
+                  if (created == null || !context.mounted) return;
+                  ref.read(expenseFormProvider.notifier).setCategoryId(created.id);
+                },
+              );
+            }
+
             final cat = cats[index];
             return _CategoryGridCell(
               category: cat,
@@ -117,6 +127,60 @@ class _CategoryGridCell extends StatelessWidget {
                 height: 1.25,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected ? category.color : ui.foreground,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AddCategoryGridCell extends StatelessWidget {
+  const _AddCategoryGridCell({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = context.ui;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            Container(
+              width: 50,
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: ui.primarySoft,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: ui.primary.withValues(alpha: 0.45),
+                  width: 1.5,
+                ),
+              ),
+              child: Icon(
+                Icons.add_rounded,
+                color: ui.primary,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              AppStrings.newCategoryShort,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
+                color: ui.primary,
               ),
             ),
           ],

@@ -8,11 +8,11 @@ import 'package:kharjam/features/category/domain/entities/category_entity.dart';
 import 'package:kharjam/features/category/domain/usecases/category_usecases.dart';
 import 'package:kharjam/features/category/presentation/widgets/category_picker_widgets.dart';
 
-Future<void> showCategoryFormSheet({
+Future<CategoryEntity?> showCategoryFormSheet({
   required BuildContext context,
   CategoryEntity? category,
 }) {
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<CategoryEntity>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -88,8 +88,8 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
       (f) => ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(f.message)),
       ),
-      (_) {
-        Navigator.pop(context);
+      (saved) {
+        Navigator.pop(context, saved);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

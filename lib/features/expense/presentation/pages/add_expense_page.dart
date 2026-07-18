@@ -6,6 +6,7 @@ import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/features/expense/presentation/providers/expense_form_provider.dart';
 import 'package:kharjam/features/expense/presentation/widgets/expense_category_picker.dart';
+import 'package:kharjam/core/utils/persian_picker_utils.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 
 class AddExpensePage extends ConsumerStatefulWidget {
@@ -199,13 +200,11 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                           const SizedBox(height: 8),
                           InkWell(
                             onTap: () async {
-                              final picked = await showPersianDatePicker(
-                                context: context,
+                              final picked = await PersianPickerUtils.showDatePicker(
+                                context,
                                 initialDate: Jalali.fromDateTime(
                                   form.date ?? DateTime.now(),
                                 ),
-                                firstDate: Jalali(1380, 1, 1),
-                                lastDate: Jalali.now(),
                               );
                               if (picked != null) {
                                 ref

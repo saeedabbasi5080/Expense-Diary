@@ -64,19 +64,24 @@ abstract final class JalaliUtils {
   static DateTime endOfDay(DateTime d) =>
       DateTime(d.year, d.month, d.day, 23, 59, 59, 999);
 
+  /// Preset report ranges use Jalali calendar boundaries:
+  /// - week: شنبه → امروز (Persian week starts Saturday)
+  /// - month: ۱ ماه جاری → امروز
+  /// - year: ۱ فروردین سال جاری → امروز
   static DateTime rangeStart(String range) {
-    final now = DateTime.now();
+    final now = Jalali.now();
     switch (range) {
       case 'today':
-        return startOfDay(now);
+        return startOfDay(now.toDateTime());
       case 'week':
-        return startOfDay(now.subtract(const Duration(days: 6)));
+        final startOfWeek = now.addDays(-(now.weekDay - 1));
+        return startOfDay(startOfWeek.toDateTime());
       case 'month':
-        return startOfDay(now.subtract(const Duration(days: 29)));
+        return startOfDay(Jalali(now.year, now.month, 1).toDateTime());
       case 'year':
-        return startOfDay(DateTime(now.year - 1, now.month, now.day));
+        return startOfDay(Jalali(now.year, 1, 1).toDateTime());
       default:
-        return startOfDay(now.subtract(const Duration(days: 29)));
+        return startOfDay(Jalali(now.year, now.month, 1).toDateTime());
     }
   }
 }

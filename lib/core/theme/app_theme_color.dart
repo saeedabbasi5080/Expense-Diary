@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 enum AppThemeColor {
-  teal('teal', 'سبز آبی', Color(0xFF0D7377)),
+  teal('teal', 'سبز آبی', Color(0xFF0D9488)),
   blue('blue', 'آبی', Color(0xFF2563EB)),
-  pink('pink', 'صورتی', Color(0xFFDB2777)),
-  green('green', 'سبز', Color(0xFF16A34A)),
-  orange('orange', 'نارنجی', Color(0xFFEA580C));
+  pink('pink', 'صورتی', Color(0xFFEC4899)),
+  green('green', 'سبز', Color(0xFF22C55E)),
+  orange('orange', 'نارنجی', Color(0xFFF97316));
 
   const AppThemeColor(this.id, this.label, this.seed);
 
