@@ -13,6 +13,10 @@ class CategoryRepositoryImpl implements CategoryRepository {
   Stream<List<CategoryEntity>> watchCategories() => _dataSource.watchCategories();
 
   @override
+  Stream<List<CategoryEntity>> watchCategoriesByType(String type) =>
+      _dataSource.watchCategoriesByType(type);
+
+  @override
   Future<Either<Failure, List<CategoryEntity>>> getCategories() async {
     try {
       return right(await _dataSource.getCategories());
@@ -26,12 +30,14 @@ class CategoryRepositoryImpl implements CategoryRepository {
     required String name,
     required int colorValue,
     required String icon,
+    required String type,
   }) async {
     try {
       return right(await _dataSource.addCategory(
         name: name,
         colorValue: colorValue,
         icon: icon,
+        type: type,
       ));
     } on CacheException catch (e) {
       return left(CacheFailure(e.message));

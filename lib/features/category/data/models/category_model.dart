@@ -8,6 +8,7 @@ extension CategoryModelX on Category {
         name: name,
         color: Color(color),
         icon: icon ?? '📦',
+        type: type,
         isDefault: isDefault,
         isSynced: isSynced,
         lastModified: lastModified,

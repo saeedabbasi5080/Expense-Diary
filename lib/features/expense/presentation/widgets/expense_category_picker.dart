@@ -5,23 +5,26 @@ import 'package:kharjam/core/constants/app_strings.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/features/category/domain/entities/category_entity.dart';
 import 'package:kharjam/features/category/presentation/widgets/category_form_sheet.dart';
-import 'package:kharjam/features/expense/presentation/providers/expense_form_provider.dart';
+import 'package:kharjam/features/transaction/presentation/providers/transaction_form_provider.dart';
 
-/// Icon grid for quick category pick (Wallet / Spendee / Material icon-button pattern).
 class CategoryGridPicker extends ConsumerWidget {
   const CategoryGridPicker({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(categoriesStreamProvider);
-    final form = ref.watch(expenseFormProvider);
+    final form = ref.watch(transactionFormProvider);
+    final categoryType = categoryTypeForTransaction(form.kind);
+    final filteredProvider = categories.whenData(
+      (cats) => cats.where((c) => c.type == categoryType).toList(),
+    );
 
-    return categories.when(
+    return filteredProvider.when(
       data: (cats) {
         final selectedId = form.categoryId ?? (cats.isEmpty ? null : cats.first.id);
         if (cats.isNotEmpty && form.categoryId == null) {
           Future.microtask(
-            () => ref.read(expenseFormProvider.notifier).setCategoryId(cats.first.id),
+            () => ref.read(transactionFormProvider.notifier).setCategoryId(cats.first.id),
           );
         }
 
@@ -39,9 +42,12 @@ class CategoryGridPicker extends ConsumerWidget {
             if (index == cats.length) {
               return _AddCategoryGridCell(
                 onTap: () async {
-                  final created = await showCategoryFormSheet(context: context);
+                  final created = await showCategoryFormSheet(
+                    context: context,
+                    categoryType: categoryType,
+                  );
                   if (created == null || !context.mounted) return;
-                  ref.read(expenseFormProvider.notifier).setCategoryId(created.id);
+                  ref.read(transactionFormProvider.notifier).setCategoryId(created.id);
                 },
               );
             }
@@ -51,7 +57,7 @@ class CategoryGridPicker extends ConsumerWidget {
               category: cat,
               isSelected: cat.id == selectedId,
               onTap: () =>
-                  ref.read(expenseFormProvider.notifier).setCategoryId(cat.id),
+                  ref.read(transactionFormProvider.notifier).setCategoryId(cat.id),
             );
           },
         );

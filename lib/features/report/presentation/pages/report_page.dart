@@ -3,16 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kharjam/app/providers.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/constants/category_type.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
+import 'package:kharjam/core/utils/persian_picker_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
+import 'package:kharjam/features/report/domain/entities/balance_summary_entity.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
 import 'package:kharjam/features/report/domain/usecases/report_usecases.dart'
     as report_uc;
 import 'package:kharjam/features/report/presentation/models/category_report_args.dart';
 import 'package:kharjam/features/report/presentation/providers/report_provider.dart';
 import 'package:kharjam/features/report/presentation/widgets/report_widgets.dart';
-import 'package:kharjam/core/utils/persian_picker_utils.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 
 class ReportPage extends ConsumerStatefulWidget {
@@ -24,6 +26,7 @@ class ReportPage extends ConsumerStatefulWidget {
 
 class _ReportPageState extends ConsumerState<ReportPage> {
   List<CategorySummaryEntity> _categorySummary = [];
+  BalanceSummaryEntity? _balanceSummary;
   var _loading = true;
   String? _error;
 
@@ -66,6 +69,7 @@ class _ReportPageState extends ConsumerState<ReportPage> {
     ReportFilterState filter,
     double grandTotal,
   ) {
+    if (filter.viewKind == ReportViewKind.balance) return;
     final (start, end) = _range(filter);
     final pct = grandTotal > 0 ? (item.amount / grandTotal) * 100 : 0.0;
     context.push(
@@ -76,6 +80,9 @@ class _ReportPageState extends ConsumerState<ReportPage> {
         totalAmount: item.amount,
         percent: pct,
         rangeLabel: _rangeLabel(filter),
+        kind: filter.viewKind == ReportViewKind.income
+            ? TransactionKind.income
+            : TransactionKind.expense,
       ),
     );
   }
@@ -89,15 +96,36 @@ class _ReportPageState extends ConsumerState<ReportPage> {
 
     try {
       final (start, end) = _range(filter);
-      final getSummary = ref.read(getCategorySummaryUseCaseProvider);
+      final params = report_uc.DateRangeParams(start: start, end: end);
 
-      final summaryResult =
-          await getSummary(report_uc.DateRangeParams(start: start, end: end));
+      if (filter.viewKind == ReportViewKind.balance) {
+        final result =
+            await ref.read(getBalanceSummaryUseCaseProvider)(params);
+        if (!mounted) return;
+        setState(() {
+          _balanceSummary = result.getOrElse(
+            (_) => const BalanceSummaryEntity(
+              totalIncome: 0,
+              totalExpense: 0,
+              balance: 0,
+              expenseRatio: 0,
+            ),
+          );
+          _categorySummary = [];
+          _loading = false;
+        });
+        return;
+      }
+
+      final useCase = filter.viewKind == ReportViewKind.income
+          ? ref.read(getIncomeCategorySummaryUseCaseProvider)
+          : ref.read(getExpenseCategorySummaryUseCaseProvider);
+      final summaryResult = await useCase(params);
 
       if (!mounted) return;
-
       setState(() {
         _categorySummary = summaryResult.getOrElse((_) => []);
+        _balanceSummary = null;
         _loading = false;
       });
     } catch (e) {
@@ -156,11 +184,13 @@ class _ReportPageState extends ConsumerState<ReportPage> {
     final filter = ref.watch(reportFilterProvider);
     final total = _categorySummary.fold<double>(0, (s, e) => s + e.amount);
     final hPad = Responsive.horizontalPadding(context);
-    final bottomPad = Responsive.bottomNavPadding(context);
+    final bottomPad = Responsive.shellScrollBottom(context);
+    final isIncome = filter.viewKind == ReportViewKind.income;
 
     return Scaffold(
       backgroundColor: ui.background,
       body: SafeArea(
+        bottom: false,
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
@@ -183,7 +213,7 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                             ),
                           ),
                           child: Text(
-                            AppStrings.reportTitle,
+                            AppStrings.reportTitleAll,
                             style: TextStyle(
                               fontSize: Responsive.fontSize(context, 20),
                               fontWeight: FontWeight.w800,
@@ -194,7 +224,18 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                       ),
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.fromLTRB(0, 16, 0, 8),
+                          child: ReportViewKindFilter(
+                            selected: filter.viewKind,
+                            onSelect: (kind) => ref
+                                .read(reportFilterProvider.notifier)
+                                .setViewKind(kind),
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
                           child: DateRangeFilter(
                             selected: filter.range,
                             onSelect: (r) => ref
@@ -221,39 +262,49 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                                 ),
                               ],
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  AppStrings.byCategory,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize:
-                                        Responsive.fontSize(context, 14),
+                            child: filter.viewKind == ReportViewKind.balance
+                                ? BalanceReportCard(
+                                    summary: _balanceSummary,
+                                  )
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        isIncome
+                                            ? AppStrings.byIncomeCategory
+                                            : AppStrings.byCategory,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize:
+                                              Responsive.fontSize(context, 14),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        AppStrings.tapCategoryForDetails,
+                                        style: TextStyle(
+                                          fontSize:
+                                              Responsive.fontSize(context, 12),
+                                          color: ui.mutedForeground,
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        height: Responsive.scale(context, 16),
+                                      ),
+                                      ExpenseCategoryReport(
+                                        data: _categorySummary,
+                                        total: total,
+                                        isIncome: isIncome,
+                                        onCategoryTap: (item) =>
+                                            _openCategoryReport(
+                                          item,
+                                          filter,
+                                          total,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  AppStrings.tapCategoryForDetails,
-                                  style: TextStyle(
-                                    fontSize: Responsive.fontSize(context, 12),
-                                    color: ui.mutedForeground,
-                                  ),
-                                ),
-                                SizedBox(
-                                  height: Responsive.scale(context, 16),
-                                ),
-                                ExpenseCategoryReport(
-                                  data: _categorySummary,
-                                  total: total,
-                                  onCategoryTap: (item) => _openCategoryReport(
-                                    item,
-                                    filter,
-                                    total,
-                                  ),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                       ),

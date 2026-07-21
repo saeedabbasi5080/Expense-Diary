@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:kharjam/core/constants/category_type.dart';
 import 'package:kharjam/shared/database/database.dart';
 import 'package:kharjam/shared/database/tables/categories_table.dart';
 
@@ -11,8 +12,18 @@ class CategoryDao extends DatabaseAccessor<AppDatabase> with _$CategoryDaoMixin 
   Stream<List<Category>> watchAll() =>
       (select(categories)..orderBy([(t) => OrderingTerm.asc(t.id)])).watch();
 
+  Stream<List<Category>> watchByType(String type) => (select(categories)
+        ..where((t) => t.type.equals(type))
+        ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+      .watch();
+
   Future<List<Category>> getAll() =>
       (select(categories)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+
+  Future<List<Category>> getByType(String type) => (select(categories)
+        ..where((t) => t.type.equals(type))
+        ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+      .get();
 
   Future<Category?> getById(int id) =>
       (select(categories)..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -44,11 +55,14 @@ class CategoryDao extends DatabaseAccessor<AppDatabase> with _$CategoryDaoMixin 
     );
   }
 
-  Future<Category?> getOtherCategory() =>
-      (select(categories)..where((t) => t.name.equals('سایر'))).getSingleOrNull();
+  Future<Category?> getOtherCategory(String type) => (select(categories)
+        ..where((t) => t.name.equals('سایر') & t.type.equals(type)))
+      .getSingleOrNull();
 
   Future<void> seedDefaults() async {
-    final count = await (select(categories)).get();
+    final count = await (select(categories)
+          ..where((t) => t.type.equals(CategoryType.expense)))
+        .get();
     if (count.isNotEmpty) return;
 
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -67,6 +81,37 @@ class CategoryDao extends DatabaseAccessor<AppDatabase> with _$CategoryDaoMixin 
           name: name,
           color: color,
           icon: Value(icon),
+          type: const Value(CategoryType.expense),
+          isDefault: const Value(true),
+          lastModified: now,
+          createdAt: now,
+        ),
+      );
+    }
+  }
+
+  Future<void> seedIncomeDefaults() async {
+    final count = await (select(categories)
+          ..where((t) => t.type.equals(CategoryType.income)))
+        .get();
+    if (count.isNotEmpty) return;
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final defaults = [
+      ('حقوق', 0xFF22C55E, '💼'),
+      ('فریلنس', 0xFF14B8A6, '💻'),
+      ('هدیه', 0xFFEC4899, '🎁'),
+      ('سود', 0xFF3B5BFF, '📈'),
+      ('سایر', 0xFF64748B, '💰'),
+    ];
+
+    for (final (name, color, icon) in defaults) {
+      await into(categories).insert(
+        CategoriesCompanion.insert(
+          name: name,
+          color: color,
+          icon: Value(icon),
+          type: const Value(CategoryType.income),
           isDefault: const Value(true),
           lastModified: now,
           createdAt: now,

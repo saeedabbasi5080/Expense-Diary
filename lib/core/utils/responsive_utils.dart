@@ -17,11 +17,21 @@ abstract final class Responsive {
     return 20;
   }
 
-  /// Bottom padding to clear the bottom navigation bar + system inset.
-  static double bottomNavPadding(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return bottomInset + 88;
-  }
+  /// System navigation bar / gesture area inset.
+  static double safeBottomInset(BuildContext context) =>
+      MediaQuery.paddingOf(context).bottom;
+
+  /// Bottom padding for scroll content on full-screen pages (no app bottom nav).
+  static double pageScrollBottom(BuildContext context, {double extra = 20}) =>
+      safeBottomInset(context) + extra;
+
+  /// Bottom padding for scroll content inside [AppShell] (above app bottom nav).
+  static double shellScrollBottom(BuildContext context, {double extra = 16}) =>
+      extra;
+
+  /// Alias kept for older call sites inside [AppShell].
+  static double bottomNavPadding(BuildContext context) =>
+      shellScrollBottom(context);
 
   /// Scale a fixed design value relative to a 390px-wide reference screen.
   static double scale(BuildContext context, double size) {

@@ -6,6 +6,7 @@ import 'package:kharjam/core/constants/app_strings.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/url_utils.dart';
+import 'package:kharjam/shared/widgets/safe_page_body.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class AboutPage extends StatefulWidget {
@@ -45,8 +46,9 @@ class _AboutPageState extends State<AboutPage> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      body: SafePageBody(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         children: [
           _HeroCard(version: _version),
           const SizedBox(height: 16),
@@ -66,6 +68,7 @@ class _AboutPageState extends State<AboutPage> {
             onTelegram: () => launchExternalUrl(context, AppInfo.telegramUrl),
           ),
         ],
+        ),
       ),
     );
   }

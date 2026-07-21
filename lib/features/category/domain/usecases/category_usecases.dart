@@ -18,11 +18,13 @@ class AddCategoryParams {
     required this.name,
     required this.colorValue,
     required this.icon,
+    required this.type,
   });
 
   final String name;
   final int colorValue;
   final String icon;
+  final String type;
 }
 
 class AddCategoryUseCase implements UseCase<CategoryEntity, AddCategoryParams> {
@@ -35,6 +37,7 @@ class AddCategoryUseCase implements UseCase<CategoryEntity, AddCategoryParams> {
         name: params.name,
         colorValue: params.colorValue,
         icon: params.icon,
+        type: params.type,
       );
 }
 

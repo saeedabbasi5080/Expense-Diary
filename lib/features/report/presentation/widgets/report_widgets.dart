@@ -5,6 +5,7 @@ import 'package:kharjam/core/constants/app_strings.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
+import 'package:kharjam/features/report/domain/entities/balance_summary_entity.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
 import 'package:kharjam/features/report/presentation/providers/report_provider.dart';
 
@@ -80,11 +81,13 @@ class ExpenseCategoryReport extends StatefulWidget {
     required this.data,
     required this.total,
     this.onCategoryTap,
+    this.isIncome = false,
   });
 
   final List<CategorySummaryEntity> data;
   final double total;
   final ValueChanged<CategorySummaryEntity>? onCategoryTap;
+  final bool isIncome;
 
   @override
   State<ExpenseCategoryReport> createState() => _ExpenseCategoryReportState();
@@ -111,7 +114,7 @@ class _ExpenseCategoryReportState extends State<ExpenseCategoryReport> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _TotalBanner(total: widget.total),
+        _TotalBanner(total: widget.total, isIncome: widget.isIncome),
         SizedBox(height: Responsive.scale(context, 20)),
         AspectRatio(
           aspectRatio: 1,
@@ -222,13 +225,15 @@ class _ExpenseCategoryReportState extends State<ExpenseCategoryReport> {
 }
 
 class _TotalBanner extends StatelessWidget {
-  const _TotalBanner({required this.total});
+  const _TotalBanner({required this.total, this.isIncome = false});
 
   final double total;
+  final bool isIncome;
 
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final accent = isIncome ? const Color(0xFF16A34A) : ui.primary;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
@@ -256,6 +261,7 @@ class _TotalBanner extends StatelessWidget {
                 style: TextStyle(
                   fontSize: Responsive.fontSize(context, 22),
                   fontWeight: FontWeight.w800,
+                  color: accent,
                 ),
               ),
             ),
@@ -462,6 +468,177 @@ class DateRangeFilter extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class ReportViewKindFilter extends StatelessWidget {
+  const ReportViewKindFilter({
+    super.key,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final ReportViewKind selected;
+  final ValueChanged<ReportViewKind> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = context.ui;
+    final chips = [
+      (ReportViewKind.expense, AppStrings.reportExpenses),
+      (ReportViewKind.income, AppStrings.reportIncomes),
+      (ReportViewKind.balance, AppStrings.reportBalance),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: SegmentedButton<ReportViewKind>(
+        segments: chips
+            .map(
+              (entry) => ButtonSegment(
+                value: entry.$1,
+                label: Text(entry.$2),
+              ),
+            )
+            .toList(),
+        selected: {selected},
+        onSelectionChanged: (value) => onSelect(value.first),
+        style: ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return ui.onPrimary;
+            return ui.foreground;
+          }),
+        ),
+      ),
+    );
+  }
+}
+
+class BalanceReportCard extends StatelessWidget {
+  const BalanceReportCard({super.key, required this.summary});
+
+  final BalanceSummaryEntity? summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = context.ui;
+    if (summary == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Text(AppStrings.noData, style: TextStyle(color: ui.mutedForeground)),
+        ),
+      );
+    }
+
+    final s = summary!;
+    final ratioPercent = (s.expenseRatio * 100).clamp(0, 100);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          AppStrings.balanceHint,
+          style: TextStyle(fontSize: 13, color: ui.mutedForeground),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 20),
+        _BalanceRow(
+          label: AppStrings.monthIncome,
+          value: JalaliUtils.formatToman(s.totalIncome),
+          color: const Color(0xFF16A34A),
+        ),
+        const SizedBox(height: 12),
+        _BalanceRow(
+          label: AppStrings.monthExpense,
+          value: JalaliUtils.formatToman(s.totalExpense),
+          color: ui.danger,
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 16),
+          child: Divider(height: 1),
+        ),
+        _BalanceRow(
+          label: AppStrings.monthBalance,
+          value: JalaliUtils.formatToman(s.balance),
+          color: s.balance >= 0 ? ui.primary : ui.danger,
+          large: true,
+        ),
+        const SizedBox(height: 20),
+        Text(
+          AppStrings.expenseShareOfIncome,
+          style: TextStyle(fontSize: 12, color: ui.mutedForeground),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(
+            value: s.totalIncome > 0 ? s.expenseRatio : 0,
+            minHeight: 12,
+            backgroundColor: ui.background,
+            color: ui.danger,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '${JalaliUtils.toPersianDigits(ratioPercent.toStringAsFixed(0))}٪',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: ui.mutedForeground,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BalanceRow extends StatelessWidget {
+  const _BalanceRow({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.large = false,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = context.ui;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: large ? 15 : 13,
+            color: ui.mutedForeground,
+          ),
+        ),
+        Row(
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: large ? 22 : 16,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              AppStrings.toman,
+              style: TextStyle(fontSize: 11, color: ui.mutedForeground),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

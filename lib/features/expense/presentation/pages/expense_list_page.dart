@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kharjam/app/providers.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
-import 'package:kharjam/core/constants/nav_icons.dart';
+import 'package:kharjam/core/constants/category_type.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
+import 'package:kharjam/features/expense/presentation/widgets/expense_list_pagination.dart';
 import 'package:kharjam/features/expense/presentation/widgets/expense_widgets.dart';
-
-const _pageSizeOptions = [10, 25, 50, 100];
+import 'package:kharjam/features/transaction/domain/entities/transaction_list_item.dart';
 
 class ExpenseListPage extends ConsumerStatefulWidget {
   const ExpenseListPage({super.key});
@@ -22,17 +22,22 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
   int _pageSize = 10;
   int _currentPage = 0;
 
-  Future<void> _confirmDeleteExpense(
+  Future<void> _confirmDelete(
     BuildContext context,
     WidgetRef ref,
-    int id,
+    TransactionListItem item,
   ) async {
     final ui = context.ui;
+    final isIncome = item.kind == TransactionKind.income;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(AppStrings.deleteExpenseTitle),
-        content: const Text(AppStrings.deleteExpenseMessage),
+        title: Text(
+          isIncome ? AppStrings.deleteIncomeTitle : AppStrings.deleteExpenseTitle,
+        ),
+        content: Text(
+          isIncome ? AppStrings.deleteIncomeMessage : AppStrings.deleteExpenseMessage,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -48,7 +53,9 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
     );
     if (ok != true || !context.mounted) return;
 
-    final result = await ref.read(deleteExpenseUseCaseProvider)(id);
+    final result = isIncome
+        ? await ref.read(deleteIncomeUseCaseProvider)(item.id)
+        : await ref.read(deleteExpenseUseCaseProvider)(item.id);
     if (!context.mounted) return;
     result.fold(
       (f) => ScaffoldMessenger.of(context).showSnackBar(
@@ -71,13 +78,26 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
   Widget build(BuildContext context) {
     final ui = context.ui;
     final expensesAsync = ref.watch(expensesStreamProvider);
+    final incomesAsync = ref.watch(incomesStreamProvider);
     final categoriesAsync = ref.watch(categoriesStreamProvider);
     final hPad = Responsive.horizontalPadding(context);
-    final bottomPad = Responsive.bottomNavPadding(context);
+    final bottomPad = Responsive.shellScrollBottom(context);
+
+    final transactions = expensesAsync.maybeWhen(
+      data: (expenses) => incomesAsync.maybeWhen(
+        data: (incomes) => mergeTransactions(expenses: expenses, incomes: incomes),
+        orElse: () => <TransactionListItem>[],
+      ),
+      orElse: () => <TransactionListItem>[],
+    );
+
+    final isLoading = expensesAsync.isLoading || incomesAsync.isLoading;
+    final hasError = expensesAsync.hasError || incomesAsync.hasError;
 
     return Scaffold(
       backgroundColor: ui.background,
       body: SafeArea(
+        bottom: false,
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
@@ -111,7 +131,10 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.all(hPad),
-                child: _MonthSummaryCard(expensesAsync: expensesAsync),
+                child: _MonthSummaryCard(
+                  expensesAsync: expensesAsync,
+                  incomesAsync: incomesAsync,
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -121,7 +144,7 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        AppStrings.latestTransactions,
+                        AppStrings.allTransactions,
                         style: TextStyle(
                           fontSize: Responsive.fontSize(context, 13),
                           fontWeight: FontWeight.bold,
@@ -129,7 +152,7 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
                         ),
                       ),
                     ),
-                    _PageSizeSelector(
+                    ExpensePageSizeSelector(
                       value: _pageSize,
                       onChanged: _setPageSize,
                     ),
@@ -137,74 +160,85 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
                 ),
               ),
             ),
-            expensesAsync.when(
-              data: (expenses) {
-                if (expenses.isEmpty) {
-                  return const SliverToBoxAdapter(child: _EmptyState());
-                }
-
-                final totalPages = (expenses.length / _pageSize).ceil();
-                final safePage = _currentPage.clamp(0, totalPages - 1);
-                if (safePage != _currentPage) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) setState(() => _currentPage = safePage);
-                  });
-                }
-
-                final start = safePage * _pageSize;
-                final end = (start + _pageSize).clamp(0, expenses.length);
-                final pageItems = expenses.sublist(start, end);
-
-                return SliverPadding(
-                  padding: EdgeInsets.fromLTRB(hPad, 0, hPad, bottomPad),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      ...List.generate(pageItems.length, (index) {
-                        final expense = pageItems[index];
-                        final cat = categoriesAsync.maybeWhen(
-                          data: (cats) => cats.firstWhere(
-                            (c) => c.id == expense.categoryId,
-                            orElse: () => cats.last,
-                          ),
-                          orElse: () => null,
-                        );
-                        if (cat == null) return const SizedBox.shrink();
-                        return Padding(
-                          padding: EdgeInsets.only(
-                            bottom: index < pageItems.length - 1 ? 8 : 0,
-                          ),
-                          child: ExpenseTile(
-                            expense: expense,
-                            category: cat,
-                            onEdit: () =>
-                                context.push('/add-expense?id=${expense.id}'),
-                            onDelete: () =>
-                                _confirmDeleteExpense(context, ref, expense.id),
-                          ),
-                        );
-                      }),
-                      if (totalPages > 1) ...[
-                        const SizedBox(height: 16),
-                        _PaginationBar(
-                          currentPage: safePage,
-                          totalPages: totalPages,
-                          totalItems: expenses.length,
-                          pageSize: _pageSize,
-                          onPageChanged: (page) =>
-                              setState(() => _currentPage = page),
-                        ),
-                      ],
-                    ]),
-                  ),
-                );
-              },
-              loading: () => const SliverFillRemaining(
+            if (isLoading)
+              const SliverFillRemaining(
                 child: Center(child: CircularProgressIndicator()),
+              )
+            else if (hasError)
+              SliverFillRemaining(
+                child: Center(child: Text(expensesAsync.error.toString())),
+              )
+            else if (transactions.isEmpty)
+              const SliverToBoxAdapter(child: _EmptyState())
+            else
+              Builder(
+                builder: (context) {
+                  final pagination = paginateItems(
+                    items: transactions,
+                    pageSize: _pageSize,
+                    currentPage: _currentPage,
+                  );
+                  if (pagination.safePage != _currentPage) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) {
+                        setState(() => _currentPage = pagination.safePage);
+                      }
+                    });
+                  }
+                  final pageItems = pagination.pageItems;
+                  final totalPages = pagination.totalPages;
+                  final safePage = pagination.safePage;
+
+                  return SliverPadding(
+                    padding: EdgeInsets.fromLTRB(hPad, 0, hPad, bottomPad),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate([
+                        ...List.generate(pageItems.length, (index) {
+                          final item = pageItems[index];
+                          final cat = categoriesAsync.maybeWhen(
+                            data: (cats) {
+                              for (final c in cats) {
+                                if (c.id == item.categoryId) return c;
+                              }
+                              return null;
+                            },
+                            orElse: () => null,
+                          );
+                          if (cat == null) return const SizedBox.shrink();
+                          final kindParam = item.kind == TransactionKind.income
+                              ? 'income'
+                              : 'expense';
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              bottom: index < pageItems.length - 1 ? 8 : 0,
+                            ),
+                            child: TransactionTile(
+                              item: item,
+                              category: cat,
+                              onEdit: () => context.push(
+                                '/add-expense?id=${item.id}&kind=$kindParam',
+                              ),
+                              onDelete: () =>
+                                  _confirmDelete(context, ref, item),
+                            ),
+                          );
+                        }),
+                        if (totalPages > 1) ...[
+                          const SizedBox(height: 16),
+                          ExpensePaginationBar(
+                            currentPage: safePage,
+                            totalPages: totalPages,
+                            totalItems: transactions.length,
+                            pageSize: _pageSize,
+                            onPageChanged: (page) =>
+                                setState(() => _currentPage = page),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  );
+                },
               ),
-              error: (e, _) => SliverFillRemaining(
-                child: Center(child: Text(e.toString())),
-              ),
-            ),
           ],
         ),
       ),
@@ -212,250 +246,166 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
   }
 }
 
-class _PageSizeSelector extends StatelessWidget {
-  const _PageSizeSelector({
-    required this.value,
-    required this.onChanged,
-  });
-
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final ui = context.ui;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      decoration: BoxDecoration(
-        color: ui.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ui.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
-          value: value,
-          isDense: true,
-          style: TextStyle(
-            fontSize: Responsive.fontSize(context, 12),
-            color: ui.foreground,
-            fontWeight: FontWeight.w600,
-          ),
-          items: _pageSizeOptions
-              .map(
-                (size) => DropdownMenuItem(
-                  value: size,
-                  child: Text('${JalaliUtils.toPersianDigits(size)} ${AppStrings.itemsPerPage}'),
-                ),
-              )
-              .toList(),
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _PaginationBar extends StatelessWidget {
-  const _PaginationBar({
-    required this.currentPage,
-    required this.totalPages,
-    required this.totalItems,
-    required this.pageSize,
-    required this.onPageChanged,
-  });
-
-  final int currentPage;
-  final int totalPages;
-  final int totalItems;
-  final int pageSize;
-  final ValueChanged<int> onPageChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final ui = context.ui;
-    final start = currentPage * pageSize + 1;
-    final end = ((currentPage + 1) * pageSize).clamp(0, totalItems);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: ui.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ui.border),
-      ),
-      child: Column(
-        children: [
-          Text(
-            '${AppStrings.showing} ${JalaliUtils.toPersianDigits(start)}–${JalaliUtils.toPersianDigits(end)} ${AppStrings.ofTotal} ${JalaliUtils.toPersianDigits(totalItems)}',
-            style: TextStyle(
-              fontSize: Responsive.fontSize(context, 11),
-              color: ui.mutedForeground,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                onPressed: currentPage > 0
-                    ? () => onPageChanged(currentPage - 1)
-                    : null,
-                icon: const Icon(NavIcons.pagePrevious),
-                tooltip: AppStrings.previousPage,
-              ),
-              ..._visiblePages(currentPage, totalPages).map((page) {
-                final active = page == currentPage;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Material(
-                    color: active ? ui.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    child: InkWell(
-                      onTap: () => onPageChanged(page),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        alignment: Alignment.center,
-                        child: Text(
-                          JalaliUtils.toPersianDigits(page + 1),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: active ? ui.onPrimary : ui.foreground,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-              IconButton(
-                onPressed: currentPage < totalPages - 1
-                    ? () => onPageChanged(currentPage + 1)
-                    : null,
-                icon: const Icon(NavIcons.pageNext),
-                tooltip: AppStrings.nextPage,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<int> _visiblePages(int current, int total) {
-    if (total <= 5) return List.generate(total, (i) => i);
-    final pages = <int>{current};
-    if (current > 0) pages.add(current - 1);
-    if (current < total - 1) pages.add(current + 1);
-    pages.add(0);
-    pages.add(total - 1);
-    final sorted = pages.toList()..sort();
-    return sorted.length > 5 ? sorted.sublist(0, 5) : sorted;
-  }
-}
-
 class _MonthSummaryCard extends StatelessWidget {
-  const _MonthSummaryCard({required this.expensesAsync});
+  const _MonthSummaryCard({
+    required this.expensesAsync,
+    required this.incomesAsync,
+  });
 
   final AsyncValue<dynamic> expensesAsync;
+  final AsyncValue<dynamic> incomesAsync;
 
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
     return expensesAsync.when(
-      data: (expenses) {
-        var total = 0.0;
-        var count = 0;
-        final now = DateTime.now();
-        for (final e in expenses) {
-          if (JalaliUtils.isSameJalaliMonth(e.date, now)) {
-            total += e.amount;
-            count++;
+      data: (expenses) => incomesAsync.when(
+        data: (incomes) {
+          var expenseTotal = 0.0;
+          var incomeTotal = 0.0;
+          var count = 0;
+          final now = DateTime.now();
+          for (final e in expenses) {
+            if (JalaliUtils.isSameJalaliMonth(e.date, now)) {
+              expenseTotal += e.amount;
+              count++;
+            }
           }
-        }
+          for (final i in incomes) {
+            if (JalaliUtils.isSameJalaliMonth(i.date, now)) {
+              incomeTotal += i.amount;
+              count++;
+            }
+          }
+          final balance = incomeTotal - expenseTotal;
 
-        final primaryHsl = HSLColor.fromColor(ui.primary);
-        final gradientEnd = primaryHsl
-            .withLightness((primaryHsl.lightness * 0.75).clamp(0.0, 1.0))
-            .toColor();
+          final primaryHsl = HSLColor.fromColor(ui.primary);
+          final gradientEnd = primaryHsl
+              .withLightness((primaryHsl.lightness * 0.75).clamp(0.0, 1.0))
+              .toColor();
 
-        return Container(
-          padding: EdgeInsets.all(Responsive.scale(context, 20)),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [ui.primary, gradientEnd],
+          return Container(
+            padding: EdgeInsets.all(Responsive.scale(context, 20)),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [ui.primary, gradientEnd],
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1A0D7377),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1A0D7377),
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'مجموع هزینه‌های ${JalaliUtils.currentJalaliMonthLabel()}',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: Responsive.fontSize(context, 13),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        JalaliUtils.formatToman(total),
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: Responsive.fontSize(context, 36),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  JalaliUtils.currentJalaliMonthLabel(),
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: Responsive.fontSize(context, 13),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    AppStrings.toman,
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: Responsive.fontSize(context, 13),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${JalaliUtils.toPersianDigits(count)} ${AppStrings.monthTransactions}',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: Responsive.fontSize(context, 12),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+                const SizedBox(height: 16),
+                _SummaryRow(
+                  label: AppStrings.monthIncome,
+                  value: JalaliUtils.formatToman(incomeTotal),
+                  color: const Color(0xFFBBF7D0),
+                ),
+                const SizedBox(height: 10),
+                _SummaryRow(
+                  label: AppStrings.monthExpense,
+                  value: JalaliUtils.formatToman(expenseTotal),
+                  color: const Color(0xFFFECACA),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Divider(color: Colors.white24, height: 1),
+                ),
+                _SummaryRow(
+                  label: AppStrings.monthBalance,
+                  value: JalaliUtils.formatToman(balance),
+                  color: Colors.white,
+                  large: true,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${JalaliUtils.toPersianDigits(count)} ${AppStrings.monthTransactions}',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: Responsive.fontSize(context, 12),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+        loading: () => const SizedBox(
+          height: 180,
+          child: Center(child: CircularProgressIndicator(color: Colors.white)),
+        ),
+        error: (_, _) => const SizedBox.shrink(),
+      ),
       loading: () => const SizedBox(
-        height: 140,
+        height: 180,
         child: Center(child: CircularProgressIndicator(color: Colors.white)),
       ),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.large = false,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white70,
+            fontSize: Responsive.fontSize(context, large ? 14 : 12),
+          ),
+        ),
+        Row(
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                color: color,
+                fontSize: Responsive.fontSize(context, large ? 24 : 16),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              AppStrings.toman,
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: Responsive.fontSize(context, 11),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -497,7 +447,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            AppStrings.emptySubtitle,
+            AppStrings.emptyIncomeSubtitle,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: ui.mutedForeground,

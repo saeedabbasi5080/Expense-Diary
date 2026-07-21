@@ -7,6 +7,7 @@ import 'package:kharjam/core/constants/nav_icons.dart';
 import 'package:kharjam/core/theme/app_theme_color.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/theme/theme_settings_repository.dart';
+import 'package:kharjam/shared/widgets/safe_page_body.dart';
 
 class ThemeSettingsPage extends ConsumerWidget {
   const ThemeSettingsPage({super.key});
@@ -28,8 +29,9 @@ class ThemeSettingsPage extends ConsumerWidget {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: SafePageBody(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
         children: [
           _SectionCard(
             title: AppStrings.themeMode,
@@ -72,6 +74,7 @@ class ThemeSettingsPage extends ConsumerWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }

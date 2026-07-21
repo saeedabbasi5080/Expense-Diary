@@ -6,6 +6,7 @@ class CategoryEntity {
     required this.name,
     required this.color,
     required this.icon,
+    required this.type,
     required this.isDefault,
     required this.isSynced,
     required this.lastModified,
@@ -16,6 +17,7 @@ class CategoryEntity {
   final String name;
   final Color color;
   final String icon;
+  final String type;
   final bool isDefault;
   final bool isSynced;
   final int lastModified;

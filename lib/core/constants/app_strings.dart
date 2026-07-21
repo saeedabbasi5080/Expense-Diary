@@ -94,4 +94,31 @@ abstract final class AppStrings {
   static const themeColorHint = 'یکی از ۵ رنگ را برای تم برنامه انتخاب کنید';
   static const linkOpenFailed = 'لینک باز نشد';
   static const emailOpenFailed = 'ایمیل باز نشد';
+  static const income = 'درآمد';
+  static const expense = 'هزینه';
+  static const addIncome = 'ثبت درآمد';
+  static const addNewIncome = 'ثبت درآمد جدید';
+  static const saveIncome = 'ثبت درآمد';
+  static const incomeSaved = 'درآمد ثبت شد';
+  static const editIncome = 'ویرایش درآمد';
+  static const incomeUpdated = 'درآمد ویرایش شد';
+  static const deleteIncomeTitle = 'حذف درآمد';
+  static const deleteIncomeMessage = 'این درآمد حذف شود؟';
+  static const monthIncome = 'درآمد این ماه';
+  static const monthExpense = 'هزینه این ماه';
+  static const monthBalance = 'مانده این ماه';
+  static const reportExpenses = 'هزینه‌ها';
+  static const reportIncomes = 'درآمدها';
+  static const reportBalance = 'تراز مالی';
+  static const reportTitleAll = 'گزارش مالی';
+  static const byIncomeCategory = 'درآمدها بر اساس دسته‌بندی';
+  static const categoryIncomes = 'درآمدهای این دسته';
+  static const expenseCategories = 'دسته‌های هزینه';
+  static const incomeCategories = 'دسته‌های درآمد';
+  static const deleteCategoryMessageIncome =
+      'این دسته حذف شود؟ درآمدهای مرتبط به «سایر» منتقل می‌شوند.';
+  static const balanceHint = 'درآمد منهای هزینه در این بازه';
+  static const expenseShareOfIncome = 'سهم هزینه از درآمد';
+  static const allTransactions = 'آخرین تراکنش‌ها';
+  static const emptyIncomeSubtitle = 'با دکمه + اولین درآمد خود را ثبت کنید';
 }

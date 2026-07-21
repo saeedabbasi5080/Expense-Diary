@@ -125,4 +125,12 @@ class ExpenseDao extends DatabaseAccessor<AppDatabase> with _$ExpenseDaoMixin {
 
   Future<List<Expense>> getUnsynced() =>
       (select(expenses)..where((t) => t.isSynced.equals(false))).get();
+
+  Future<double> getTotalInRange(int startMs, int endMs) async {
+    final query = selectOnly(expenses)
+      ..addColumns([expenses.amount.sum()])
+      ..where(expenses.date.isBetweenValues(startMs, endMs));
+    final row = await query.getSingleOrNull();
+    return row?.read(expenses.amount.sum()) ?? 0;
+  }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kharjam/features/category/presentation/pages/category_management_page.dart';
+import 'package:kharjam/core/constants/category_type.dart';
 import 'package:kharjam/features/expense/presentation/pages/add_expense_page.dart';
 import 'package:kharjam/features/expense/presentation/pages/expense_list_page.dart';
 import 'package:kharjam/features/report/presentation/pages/category_report_detail_page.dart';
@@ -80,11 +81,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         pageBuilder: (context, state) {
           final editId = int.tryParse(state.uri.queryParameters['id'] ?? '');
+          final kindParam = state.uri.queryParameters['kind'];
+          final initialKind = kindParam == 'income'
+              ? TransactionKind.income
+              : TransactionKind.expense;
           return CustomTransitionPage(
             opaque: false,
             barrierDismissible: true,
             transitionsBuilder: _modalTransition,
-            child: AddExpensePage(editId: editId),
+            child: AddExpensePage(
+              editId: editId,
+              initialKind: initialKind,
+            ),
           );
         },
       ),

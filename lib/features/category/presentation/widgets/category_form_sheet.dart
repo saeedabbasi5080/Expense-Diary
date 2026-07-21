@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kharjam/app/providers.dart';
 import 'package:kharjam/core/constants/app_colors.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/constants/category_type.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/features/category/domain/entities/category_entity.dart';
 import 'package:kharjam/features/category/domain/usecases/category_usecases.dart';
@@ -11,20 +12,28 @@ import 'package:kharjam/features/category/presentation/widgets/category_picker_w
 Future<CategoryEntity?> showCategoryFormSheet({
   required BuildContext context,
   CategoryEntity? category,
+  String? categoryType,
 }) {
   return showModalBottomSheet<CategoryEntity>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => _CategoryFormSheet(category: category),
+    builder: (ctx) => _CategoryFormSheet(
+      category: category,
+      categoryType: category?.type ?? categoryType ?? CategoryType.expense,
+    ),
   );
 }
 
 class _CategoryFormSheet extends ConsumerStatefulWidget {
-  const _CategoryFormSheet({this.category});
+  const _CategoryFormSheet({
+    this.category,
+    required this.categoryType,
+  });
 
   final CategoryEntity? category;
+  final String categoryType;
 
   @override
   ConsumerState<_CategoryFormSheet> createState() => _CategoryFormSheetState();
@@ -78,6 +87,7 @@ class _CategoryFormSheetState extends ConsumerState<_CategoryFormSheet> {
               name: name,
               colorValue: _selectedColor.toARGB32(),
               icon: _selectedIcon,
+              type: widget.categoryType,
             ),
           );
 

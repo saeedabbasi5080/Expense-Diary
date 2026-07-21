@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
 import 'package:kharjam/core/constants/nav_icons.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
+import 'package:kharjam/shared/widgets/safe_page_body.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -23,8 +24,9 @@ class SettingsPage extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: SafePageBody(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
         children: [
           _SettingsTile(
             icon: Icons.palette_outlined,
@@ -47,6 +49,7 @@ class SettingsPage extends StatelessWidget {
             onTap: () => context.push('/about'),
           ),
         ],
+        ),
       ),
     );
   }

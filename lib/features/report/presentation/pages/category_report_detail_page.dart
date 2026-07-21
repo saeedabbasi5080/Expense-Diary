@@ -8,11 +8,17 @@ import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
 import 'package:kharjam/features/category/domain/entities/category_entity.dart';
+import 'package:kharjam/core/constants/category_type.dart';
+import 'package:kharjam/features/expense/domain/entities/expense_entity.dart';
 import 'package:kharjam/features/expense/domain/usecases/expense_usecases.dart';
+import 'package:kharjam/features/income/domain/entities/income_entity.dart';
+import 'package:kharjam/features/transaction/domain/entities/transaction_list_item.dart';
+import 'package:kharjam/features/expense/presentation/widgets/expense_list_pagination.dart';
 import 'package:kharjam/features/expense/presentation/widgets/expense_widgets.dart';
 import 'package:kharjam/features/report/presentation/models/category_report_args.dart';
+import 'package:kharjam/shared/widgets/safe_page_body.dart';
 
-class CategoryReportDetailPage extends ConsumerWidget {
+class CategoryReportDetailPage extends ConsumerStatefulWidget {
   const CategoryReportDetailPage({
     super.key,
     required this.categoryId,
@@ -22,17 +28,39 @@ class CategoryReportDetailPage extends ConsumerWidget {
   final int categoryId;
   final CategoryReportArgs args;
 
-  Future<void> _confirmDeleteExpense(
+  @override
+  ConsumerState<CategoryReportDetailPage> createState() =>
+      _CategoryReportDetailPageState();
+}
+
+class _CategoryReportDetailPageState
+    extends ConsumerState<CategoryReportDetailPage> {
+  int _pageSize = 10;
+  int _currentPage = 0;
+
+  void _setPageSize(int size) {
+    setState(() {
+      _pageSize = size;
+      _currentPage = 0;
+    });
+  }
+
+  Future<void> _confirmDelete(
     BuildContext context,
     WidgetRef ref,
-    int id,
+    TransactionListItem item,
   ) async {
     final ui = context.ui;
+    final isIncome = item.kind == TransactionKind.income;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(AppStrings.deleteExpenseTitle),
-        content: const Text(AppStrings.deleteExpenseMessage),
+        title: Text(
+          isIncome ? AppStrings.deleteIncomeTitle : AppStrings.deleteExpenseTitle,
+        ),
+        content: Text(
+          isIncome ? AppStrings.deleteIncomeMessage : AppStrings.deleteExpenseMessage,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -48,7 +76,9 @@ class CategoryReportDetailPage extends ConsumerWidget {
     );
     if (ok != true || !context.mounted) return;
 
-    final result = await ref.read(deleteExpenseUseCaseProvider)(id);
+    final result = isIncome
+        ? await ref.read(deleteIncomeUseCaseProvider)(item.id)
+        : await ref.read(deleteExpenseUseCaseProvider)(item.id);
     if (!context.mounted) return;
     result.fold(
       (f) => ScaffoldMessenger.of(context).showSnackBar(
@@ -61,18 +91,29 @@ class CategoryReportDetailPage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final ui = context.ui;
     final categoriesAsync = ref.watch(categoriesStreamProvider);
-    final expensesAsync = ref.watch(
-      categoryExpensesStreamProvider(
-        CategoryDateRangeParams(
-          categoryId: categoryId,
-          start: args.start,
-          end: args.end,
-        ),
-      ),
-    );
+    final isIncome = widget.args.kind == TransactionKind.income;
+    final itemsAsync = isIncome
+        ? ref.watch(
+            categoryIncomesStreamProvider(
+              CategoryDateRangeParams(
+                categoryId: widget.categoryId,
+                start: widget.args.start,
+                end: widget.args.end,
+              ),
+            ),
+          )
+        : ref.watch(
+            categoryExpensesStreamProvider(
+              CategoryDateRangeParams(
+                categoryId: widget.categoryId,
+                start: widget.args.start,
+                end: widget.args.end,
+              ),
+            ),
+          );
     final hPad = Responsive.horizontalPadding(context);
 
     return Scaffold(
@@ -86,7 +127,7 @@ class CategoryReportDetailPage extends ConsumerWidget {
           data: (cats) {
             CategoryEntity? cat;
             for (final c in cats) {
-              if (c.id == categoryId) {
+              if (c.id == widget.categoryId) {
                 cat = c;
                 break;
               }
@@ -118,11 +159,12 @@ class CategoryReportDetailPage extends ConsumerWidget {
           orElse: () => const Text(AppStrings.report),
         ),
       ),
-      body: categoriesAsync.when(
+      body: SafePageBody(
+        child: categoriesAsync.when(
         data: (categories) {
           CategoryEntity? category;
           for (final c in categories) {
-            if (c.id == categoryId) {
+            if (c.id == widget.categoryId) {
               category = c;
               break;
             }
@@ -132,9 +174,36 @@ class CategoryReportDetailPage extends ConsumerWidget {
           }
           final selectedCategory = category;
 
-          return expensesAsync.when(
-            data: (expenses) {
-              final total = expenses.fold<double>(0, (s, e) => s + e.amount);
+          return itemsAsync.when(
+            data: (rawItems) {
+              final List<TransactionListItem> transactions;
+              if (isIncome) {
+                transactions = (rawItems as List<IncomeEntity>)
+                    .map(TransactionListItem.fromIncome)
+                    .toList();
+              } else {
+                transactions = (rawItems as List<ExpenseEntity>)
+                    .map(TransactionListItem.fromExpense)
+                    .toList();
+              }
+              final total =
+                  transactions.fold<double>(0, (s, e) => s + e.amount);
+              final pagination = paginateItems(
+                items: transactions,
+                pageSize: _pageSize,
+                currentPage: _currentPage,
+              );
+              if (pagination.safePage != _currentPage) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    setState(() => _currentPage = pagination.safePage);
+                  }
+                });
+              }
+              final pageItems = pagination.pageItems;
+              final totalPages = pagination.totalPages;
+              final safePage = pagination.safePage;
+
               return CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(
@@ -142,13 +211,13 @@ class CategoryReportDetailPage extends ConsumerWidget {
                       padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 12),
                       child: _SummaryCard(
                         category: selectedCategory,
-                        args: args,
+                        args: widget.args,
                         total: total,
-                        count: expenses.length,
+                        count: transactions.length,
                       ),
                     ),
                   ),
-                  if (expenses.isEmpty)
+                  if (transactions.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
@@ -158,29 +227,73 @@ class CategoryReportDetailPage extends ConsumerWidget {
                         ),
                       ),
                     )
-                  else
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 24),
-                      sliver: SliverList.separated(
-                        itemCount: expenses.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
-                          final expense = expenses[index];
-                          return ExpenseTile(
-                            expense: expense,
-                            category: selectedCategory,
-                            onEdit: () => context.push(
-                              '/add-expense?id=${expense.id}',
+                  else ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                isIncome
+                                    ? AppStrings.categoryIncomes
+                                    : AppStrings.categoryExpenses,
+                                style: TextStyle(
+                                  fontSize: Responsive.fontSize(context, 13),
+                                  fontWeight: FontWeight.bold,
+                                  color: ui.mutedForeground.withValues(alpha: 0.9),
+                                ),
+                              ),
                             ),
-                            onDelete: () => _confirmDeleteExpense(
-                              context,
-                              ref,
-                              expense.id,
+                            ExpensePageSizeSelector(
+                              value: _pageSize,
+                              onChanged: _setPageSize,
                             ),
-                          );
-                        },
+                          ],
+                        ),
                       ),
                     ),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 20),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate([
+                          ...List.generate(pageItems.length, (index) {
+                            final item = pageItems[index];
+                            final kindParam =
+                                isIncome ? 'income' : 'expense';
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                bottom: index < pageItems.length - 1 ? 8 : 0,
+                              ),
+                              child: TransactionTile(
+                                item: item,
+                                category: selectedCategory,
+                                onEdit: () => context.push(
+                                  '/add-expense?id=${item.id}&kind=$kindParam',
+                                ),
+                                onDelete: () => _confirmDelete(
+                                  context,
+                                  ref,
+                                  item,
+                                ),
+                              ),
+                            );
+                          }),
+                          if (totalPages > 1) ...[
+                            const SizedBox(height: 16),
+                            ExpensePaginationBar(
+                              currentPage: safePage,
+                              totalPages: totalPages,
+                              totalItems: transactions.length,
+                              pageSize: _pageSize,
+                              onPageChanged: (page) =>
+                                  setState(() => _currentPage = page),
+                            ),
+                          ],
+                        ]),
+                      ),
+                    ),
+                  ],
                 ],
               );
             },
@@ -190,6 +303,7 @@ class CategoryReportDetailPage extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(e.toString())),
+        ),
       ),
     );
   }

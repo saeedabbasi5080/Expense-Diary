@@ -4,15 +4,25 @@ import 'package:go_router/go_router.dart';
 import 'package:kharjam/app/providers.dart';
 import 'package:kharjam/core/constants/nav_icons.dart';
 import 'package:kharjam/core/constants/app_strings.dart';
+import 'package:kharjam/core/constants/category_type.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/features/category/domain/entities/category_entity.dart';
 import 'package:kharjam/features/category/presentation/widgets/category_form_sheet.dart';
+import 'package:kharjam/shared/widgets/safe_page_body.dart';
 
-class CategoryManagementPage extends ConsumerWidget {
+class CategoryManagementPage extends ConsumerStatefulWidget {
   const CategoryManagementPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CategoryManagementPage> createState() =>
+      _CategoryManagementPageState();
+}
+
+class _CategoryManagementPageState extends ConsumerState<CategoryManagementPage> {
+  var _selectedType = CategoryType.expense;
+
+  @override
+  Widget build(BuildContext context) {
     final ui = context.ui;
     final categoriesAsync = ref.watch(categoriesStreamProvider);
 
@@ -28,52 +38,79 @@ class CategoryManagementPage extends ConsumerWidget {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: categoriesAsync.when(
-        data: (categories) => Column(
-          children: [
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.all(20),
-                itemCount: categories.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, index) => _CategoryTile(
-                  category: categories[index],
-                  onEdit: categories[index].isDefault
-                      ? null
-                      : () => showCategoryFormSheet(
-                            context: context,
-                            category: categories[index],
-                          ),
-                  onDelete: categories[index].isDefault
-                      ? null
-                      : () => _confirmDeleteCategory(context, ref, categories[index].id),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                0,
-                20,
-                MediaQuery.paddingOf(context).bottom + 20,
-              ),
-              child: FilledButton.icon(
-                onPressed: () => showCategoryFormSheet(context: context),
-                icon: const Icon(Icons.add),
-                label: const Text(AppStrings.addCategory),
-                style: FilledButton.styleFrom(
-                  backgroundColor: ui.primary,
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+      body: SafePageBody(
+        child: categoriesAsync.when(
+          data: (categories) {
+            final filtered =
+                categories.where((c) => c.type == _selectedType).toList();
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: CategoryType.expense,
+                        label: Text(AppStrings.expenseCategories),
+                      ),
+                      ButtonSegment(
+                        value: CategoryType.income,
+                        label: Text(AppStrings.incomeCategories),
+                      ),
+                    ],
+                    selected: {_selectedType},
+                    onSelectionChanged: (value) {
+                      setState(() => _selectedType = value.first);
+                    },
                   ),
                 ),
-              ),
-            ),
-          ],
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(20),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) => _CategoryTile(
+                      category: filtered[index],
+                      onEdit: filtered[index].isDefault
+                          ? null
+                          : () => showCategoryFormSheet(
+                                context: context,
+                                category: filtered[index],
+                              ),
+                      onDelete: filtered[index].isDefault
+                          ? null
+                          : () => _confirmDeleteCategory(
+                                context,
+                                ref,
+                                filtered[index].id,
+                              ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: FilledButton.icon(
+                    onPressed: () => showCategoryFormSheet(
+                      context: context,
+                      categoryType: _selectedType,
+                    ),
+                    icon: const Icon(Icons.add),
+                    label: const Text(AppStrings.addCategory),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ui.primary,
+                      minimumSize: const Size.fromHeight(56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text(e.toString())),
         ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(e.toString())),
       ),
     );
   }
@@ -84,11 +121,14 @@ class CategoryManagementPage extends ConsumerWidget {
     int id,
   ) async {
     final ui = context.ui;
+    final message = _selectedType == CategoryType.income
+        ? AppStrings.deleteCategoryMessageIncome
+        : AppStrings.deleteCategoryMessage;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text(AppStrings.deleteCategoryTitle),
-        content: const Text(AppStrings.deleteCategoryMessage),
+        content: Text(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
