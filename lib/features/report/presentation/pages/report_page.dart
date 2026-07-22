@@ -8,7 +8,6 @@ import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/persian_picker_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
-import 'package:kharjam/features/report/domain/entities/balance_summary_entity.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
 import 'package:kharjam/features/report/domain/usecases/report_usecases.dart'
     as report_uc;
@@ -26,7 +25,6 @@ class ReportPage extends ConsumerStatefulWidget {
 
 class _ReportPageState extends ConsumerState<ReportPage> {
   List<CategorySummaryEntity> _categorySummary = [];
-  BalanceSummaryEntity? _balanceSummary;
   var _loading = true;
   String? _error;
 
@@ -69,7 +67,6 @@ class _ReportPageState extends ConsumerState<ReportPage> {
     ReportFilterState filter,
     double grandTotal,
   ) {
-    if (filter.viewKind == ReportViewKind.balance) return;
     final (start, end) = _range(filter);
     final pct = grandTotal > 0 ? (item.amount / grandTotal) * 100 : 0.0;
     context.push(
@@ -98,25 +95,6 @@ class _ReportPageState extends ConsumerState<ReportPage> {
       final (start, end) = _range(filter);
       final params = report_uc.DateRangeParams(start: start, end: end);
 
-      if (filter.viewKind == ReportViewKind.balance) {
-        final result =
-            await ref.read(getBalanceSummaryUseCaseProvider)(params);
-        if (!mounted) return;
-        setState(() {
-          _balanceSummary = result.getOrElse(
-            (_) => const BalanceSummaryEntity(
-              totalIncome: 0,
-              totalExpense: 0,
-              balance: 0,
-              expenseRatio: 0,
-            ),
-          );
-          _categorySummary = [];
-          _loading = false;
-        });
-        return;
-      }
-
       final useCase = filter.viewKind == ReportViewKind.income
           ? ref.read(getIncomeCategorySummaryUseCaseProvider)
           : ref.read(getExpenseCategorySummaryUseCaseProvider);
@@ -125,7 +103,6 @@ class _ReportPageState extends ConsumerState<ReportPage> {
       if (!mounted) return;
       setState(() {
         _categorySummary = summaryResult.getOrElse((_) => []);
-        _balanceSummary = null;
         _loading = false;
       });
     } catch (e) {
@@ -262,49 +239,43 @@ class _ReportPageState extends ConsumerState<ReportPage> {
                                 ),
                               ],
                             ),
-                            child: filter.viewKind == ReportViewKind.balance
-                                ? BalanceReportCard(
-                                    summary: _balanceSummary,
-                                  )
-                                : Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Text(
-                                        isIncome
-                                            ? AppStrings.byIncomeCategory
-                                            : AppStrings.byCategory,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize:
-                                              Responsive.fontSize(context, 14),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        AppStrings.tapCategoryForDetails,
-                                        style: TextStyle(
-                                          fontSize:
-                                              Responsive.fontSize(context, 12),
-                                          color: ui.mutedForeground,
-                                        ),
-                                      ),
-                                      SizedBox(
-                                        height: Responsive.scale(context, 16),
-                                      ),
-                                      ExpenseCategoryReport(
-                                        data: _categorySummary,
-                                        total: total,
-                                        isIncome: isIncome,
-                                        onCategoryTap: (item) =>
-                                            _openCategoryReport(
-                                          item,
-                                          filter,
-                                          total,
-                                        ),
-                                      ),
-                                    ],
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  isIncome
+                                      ? AppStrings.byIncomeCategory
+                                      : AppStrings.byCategory,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize:
+                                        Responsive.fontSize(context, 14),
                                   ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  AppStrings.tapCategoryForDetails,
+                                  style: TextStyle(
+                                    fontSize:
+                                        Responsive.fontSize(context, 12),
+                                    color: ui.mutedForeground,
+                                  ),
+                                ),
+                                SizedBox(
+                                  height: Responsive.scale(context, 16),
+                                ),
+                                ExpenseCategoryReport(
+                                  data: _categorySummary,
+                                  total: total,
+                                  isIncome: isIncome,
+                                  onCategoryTap: (item) => _openCategoryReport(
+                                    item,
+                                    filter,
+                                    total,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

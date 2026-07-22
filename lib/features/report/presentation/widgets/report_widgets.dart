@@ -5,7 +5,6 @@ import 'package:kharjam/core/constants/app_strings.dart';
 import 'package:kharjam/core/theme/app_ui_colors.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/core/utils/responsive_utils.dart';
-import 'package:kharjam/features/report/domain/entities/balance_summary_entity.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
 import 'package:kharjam/features/report/presentation/providers/report_provider.dart';
 
@@ -488,7 +487,6 @@ class ReportViewKindFilter extends StatelessWidget {
     final chips = [
       (ReportViewKind.expense, AppStrings.reportExpenses),
       (ReportViewKind.income, AppStrings.reportIncomes),
-      (ReportViewKind.balance, AppStrings.reportBalance),
     ];
 
     return Padding(
@@ -512,133 +510,6 @@ class ReportViewKindFilter extends StatelessWidget {
           }),
         ),
       ),
-    );
-  }
-}
-
-class BalanceReportCard extends StatelessWidget {
-  const BalanceReportCard({super.key, required this.summary});
-
-  final BalanceSummaryEntity? summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final ui = context.ui;
-    if (summary == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 32),
-          child: Text(AppStrings.noData, style: TextStyle(color: ui.mutedForeground)),
-        ),
-      );
-    }
-
-    final s = summary!;
-    final ratioPercent = (s.expenseRatio * 100).clamp(0, 100);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          AppStrings.balanceHint,
-          style: TextStyle(fontSize: 13, color: ui.mutedForeground),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 20),
-        _BalanceRow(
-          label: AppStrings.monthIncome,
-          value: JalaliUtils.formatToman(s.totalIncome),
-          color: const Color(0xFF16A34A),
-        ),
-        const SizedBox(height: 12),
-        _BalanceRow(
-          label: AppStrings.monthExpense,
-          value: JalaliUtils.formatToman(s.totalExpense),
-          color: ui.danger,
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16),
-          child: Divider(height: 1),
-        ),
-        _BalanceRow(
-          label: AppStrings.monthBalance,
-          value: JalaliUtils.formatToman(s.balance),
-          color: s.balance >= 0 ? ui.primary : ui.danger,
-          large: true,
-        ),
-        const SizedBox(height: 20),
-        Text(
-          AppStrings.expenseShareOfIncome,
-          style: TextStyle(fontSize: 12, color: ui.mutedForeground),
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: s.totalIncome > 0 ? s.expenseRatio : 0,
-            minHeight: 12,
-            backgroundColor: ui.background,
-            color: ui.danger,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          '${JalaliUtils.toPersianDigits(ratioPercent.toStringAsFixed(0))}٪',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: ui.mutedForeground,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BalanceRow extends StatelessWidget {
-  const _BalanceRow({
-    required this.label,
-    required this.value,
-    required this.color,
-    this.large = false,
-  });
-
-  final String label;
-  final String value;
-  final Color color;
-  final bool large;
-
-  @override
-  Widget build(BuildContext context) {
-    final ui = context.ui;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: large ? 15 : 13,
-            color: ui.mutedForeground,
-          ),
-        ),
-        Row(
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: large ? 22 : 16,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              AppStrings.toman,
-              style: TextStyle(fontSize: 11, color: ui.mutedForeground),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

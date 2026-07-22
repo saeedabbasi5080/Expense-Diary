@@ -109,7 +109,6 @@ abstract final class AppStrings {
   static const monthBalance = 'مانده این ماه';
   static const reportExpenses = 'هزینه‌ها';
   static const reportIncomes = 'درآمدها';
-  static const reportBalance = 'تراز مالی';
   static const reportTitleAll = 'گزارش مالی';
   static const byIncomeCategory = 'درآمدها بر اساس دسته‌بندی';
   static const categoryIncomes = 'درآمدهای این دسته';
@@ -117,8 +116,6 @@ abstract final class AppStrings {
   static const incomeCategories = 'دسته‌های درآمد';
   static const deleteCategoryMessageIncome =
       'این دسته حذف شود؟ درآمدهای مرتبط به «سایر» منتقل می‌شوند.';
-  static const balanceHint = 'درآمد منهای هزینه در این بازه';
-  static const expenseShareOfIncome = 'سهم هزینه از درآمد';
   static const allTransactions = 'آخرین تراکنش‌ها';
   static const emptyIncomeSubtitle = 'با دکمه + اولین درآمد خود را ثبت کنید';
 }

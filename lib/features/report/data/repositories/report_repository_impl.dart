@@ -3,7 +3,6 @@ import 'package:kharjam/core/errors/exceptions.dart';
 import 'package:kharjam/core/errors/failures.dart';
 import 'package:kharjam/core/utils/date_utils.dart';
 import 'package:kharjam/features/category/data/datasources/category_local_datasource.dart';
-import 'package:kharjam/features/report/domain/entities/balance_summary_entity.dart';
 import 'package:kharjam/features/report/domain/entities/category_summary_entity.dart';
 import 'package:kharjam/features/report/domain/entities/daily_expense_entity.dart';
 import 'package:kharjam/features/report/domain/repositories/report_repository.dart';
@@ -59,33 +58,6 @@ class ReportRepositoryImpl implements ReportRepository {
         end.millisecondsSinceEpoch,
       );
       return right(await _mapTotals(totals));
-    } on CacheException catch (e) {
-      return left(CacheFailure(e.message));
-    }
-  }
-
-  @override
-  Future<Either<Failure, BalanceSummaryEntity>> getBalanceSummary(
-    DateTime start,
-    DateTime end,
-  ) async {
-    try {
-      final startMs = start.millisecondsSinceEpoch;
-      final endMs = end.millisecondsSinceEpoch;
-      final totalIncome = await _db.incomeDao.getTotalInRange(startMs, endMs);
-      final totalExpense = await _db.expenseDao.getTotalInRange(startMs, endMs);
-      final balance = totalIncome - totalExpense;
-      final expenseRatio =
-          totalIncome > 0 ? (totalExpense / totalIncome).clamp(0.0, 1.0) : 0.0;
-
-      return right(
-        BalanceSummaryEntity(
-          totalIncome: totalIncome,
-          totalExpense: totalExpense,
-          balance: balance,
-          expenseRatio: expenseRatio,
-        ),
-      );
     } on CacheException catch (e) {
       return left(CacheFailure(e.message));
     }

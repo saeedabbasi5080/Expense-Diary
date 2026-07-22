@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum ReportRange { today, week, month, year, custom }
 
-enum ReportViewKind { expense, income, balance }
+enum ReportViewKind { expense, income }
 
 class ReportFilterState {
   const ReportFilterState({

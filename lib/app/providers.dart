@@ -122,9 +122,6 @@ final getExpenseCategorySummaryUseCaseProvider = Provider(
 final getIncomeCategorySummaryUseCaseProvider = Provider(
   (ref) => GetIncomeCategorySummaryUseCase(ref.watch(reportRepositoryProvider)),
 );
-final getBalanceSummaryUseCaseProvider = Provider(
-  (ref) => GetBalanceSummaryUseCase(ref.watch(reportRepositoryProvider)),
-);
 final getDailyExpensesUseCaseProvider = Provider(
   (ref) => GetDailyExpensesUseCase(ref.watch(reportRepositoryProvider)),
 );
